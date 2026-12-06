@@ -75,6 +75,10 @@
       animation: destaqueFormacaoRoxa 1.4s infinite ease-in-out;
       pointer-events: none;
     }
+    .amv-travado-roxo {
+      cursor: not-allowed !important;
+      filter: drop-shadow(0 0 7px rgba(147, 51, 234, 0.88));
+    }
     .active-crossover {
       animation: pulseRoute 1.6s infinite ease-in-out;
     }
@@ -245,7 +249,7 @@
       display: flex;
     }
 
-    /* Janelas Dedicadas de Controlador (Login, Cadastrar, Excluir, Alterar Senha, Histórico) */
+    /* Janelas Dedicadas de Controlador (Login, Cadastrar, Excluir, Alterar Senha, Histórico, Acionamento AMV) */
     .ctrl-overlay {
       display: none;
       position: fixed;
@@ -583,6 +587,22 @@
       color: #86efac;
       border-color: rgba(74, 222, 128, 0.4);
     }
+    .kw-responsavel {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #cffafe;
+      color: #155e75;
+      border: 1px solid #67e8f9;
+      font-weight: 800;
+    }
+    html.dark-theme .kw-responsavel {
+      background: rgba(8, 145, 178, 0.26);
+      color: #a5f3fc;
+      border-color: rgba(34, 211, 238, 0.42);
+    }
     .kw-matricula {
       display: inline-flex;
       align-items: center;
@@ -687,6 +707,75 @@
     <div class="modal-msg-box">
       <div id="textoModalMensagem" class="modal-msg-texto"></div>
       <button type="button" onclick="fecharModalMensagem()" class="ctrl-btn" style="background-color: #004a99; margin-top: 0;">OK</button>
+    </div>
+  </div>
+
+  <!-- ==================== JANELA: MODO DE ACIONAMENTO (CHAVES 3, 4 E 5) ==================== -->
+  <div id="secaoAcionamentoModoAmv" class="ctrl-overlay">
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <h3 id="modoAmvTitulo">Acionamento — AMV</h3>
+        <div class="ctrl-header-actions">
+          <button type="button" class="ctrl-btn-voltar" onclick="cancelarAcionamentoAmv()">← Voltar</button>
+        </div>
+      </div>
+      <div class="op-panel-box text-xs sm:text-sm">
+        <div class="text-slate-500 dark:text-slate-400 font-semibold mb-1">Rota selecionada para movimentação:</div>
+        <div id="modoAmvRotaDestino" class="font-extrabold text-blue-700 dark:text-blue-300 text-sm sm:text-base"></div>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-3 font-medium">
+        Selecione o modo de acionamento desta chave seletora:
+      </p>
+      <div class="op-grid-2">
+        <button
+          type="button"
+          onclick="confirmarAcionamentoEletricoAmv()"
+          class="ctrl-btn flex items-center justify-center gap-2"
+          style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); margin-top: 0;"
+        >
+          <span>⚡</span>
+          <span>Elétrico</span>
+        </button>
+        <button
+          type="button"
+          onclick="escolherAcionamentoManualAmv()"
+          class="ctrl-btn flex items-center justify-center gap-2"
+          style="background: linear-gradient(135deg, #d97706 0%, #ea580c 100%); margin-top: 0;"
+        >
+          <span>🛠️</span>
+          <span>Manual</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JANELA: RESPONSÁVEL PELA MOVIMENTAÇÃO DA AMV ==================== -->
+  <div id="secaoResponsavelAmv" class="ctrl-overlay">
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <h3>Responsável</h3>
+        <div class="ctrl-header-actions">
+          <button type="button" class="ctrl-btn-voltar" onclick="cancelarAcionamentoAmv()">← Voltar</button>
+        </div>
+      </div>
+      <div class="op-panel-box text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="respAmvIdentificacao" class="font-extrabold mono text-slate-900 dark:text-white"></span>
+          <span id="respAmvRotaDestino" class="font-bold text-blue-700 dark:text-blue-300"></span>
+        </div>
+      </div>
+      <div id="mensagemResponsavelAmv"></div>
+      <form onsubmit="event.preventDefault(); confirmarResponsavelAmv();">
+        <label for="inputNomeResponsavelAmv" class="op-label">Responsável</label>
+        <input
+          type="text"
+          id="inputNomeResponsavelAmv"
+          class="ctrl-input"
+          placeholder="Digite o nome do responsável"
+          autocomplete="off"
+        >
+        <button type="submit" class="ctrl-btn" style="background-color: #16a34a;">Confirma</button>
+      </form>
     </div>
   </div>
 
@@ -803,6 +892,7 @@
       <button type="button" onclick="abrirDetalhesHistorico('amvs')" class="ctrl-btn" style="background-color: #2563eb;">AMV’s</button>
       <button type="button" onclick="abrirDetalhesHistorico('restricao')" class="ctrl-btn" style="background-color: #d97706;">Restrição</button>
       <button type="button" onclick="abrirDetalhesHistorico('ocupacao')" class="ctrl-btn" style="background-color: #0891b2;">Ocupação de Linha</button>
+      <button type="button" onclick="abrirDetalhesHistorico('estacionada')" class="ctrl-btn" style="background-color: #7e22ce;">Vagão/Locomotiva Estacionada</button>
     </div>
   </div>
 
@@ -823,13 +913,13 @@
       </div>
 
       <div class="op-panel-box">
-        <label for="histBuscaInput" class="op-label">Buscar nos resultados (AMV, sentido, controlador, matrícula ou horário)</label>
+        <label for="histBuscaInput" class="op-label">Buscar nos resultados (AMV, sentido, responsável, controlador, matrícula ou horário)</label>
         <div class="flex items-center gap-2">
           <input
             type="text"
             id="histBuscaInput"
             oninput="filtrarRenderDetalhesHistorico()"
-            placeholder="Ex: AMV 31, A1-A, Controlador, Matrícula, 09:15..."
+            placeholder="Ex: AMV 31, A1-A, Responsável, Controlador, Matrícula, 09:15..."
             class="ctrl-input"
             style="margin-bottom: 0; flex: 1;"
           >
@@ -930,7 +1020,6 @@
           <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-purple-600/15 text-purple-600 dark:text-purple-300 font-extrabold text-base">🚂</span>
           <div>
             <h3>Ocupação de Linha — TIPLAM</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Montagem dinâmica de formação e destaque roxo no mapa</p>
           </div>
         </div>
         <div class="ctrl-header-actions">
@@ -941,38 +1030,64 @@
 
       <div id="mensagemOcupacao"></div>
 
+      <!-- Feedback Operacional ao Vivo: Sobreposição de Linha e Posição das Chaves de Ligação -->
+      <div id="ocupDiagnosticoOperacional" class="mb-3 space-y-2"></div>
+
       <!-- 1. LINHA -->
       <div class="op-panel-box border-l-4 border-l-blue-600">
         <div class="op-section-title">
-          <span>1. Linha (Cabeça / Sentido do Trem & Continuação)</span>
+          <span>Linha</span>
           <span id="ocupBadgeQtdLinhas" class="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200 mono font-bold">0 linha(s)</span>
         </div>
 
-        <div class="op-grid-2">
-          <div>
-            <label for="ocupLinhaSelect" class="op-label">Escolher Linha / Continuação</label>
-            <div class="flex items-center gap-2">
-              <select id="ocupLinhaSelect" class="ctrl-input" style="margin-bottom: 0; flex: 1;"></select>
-              <button
-                type="button"
-                id="btnAdicionarLinhaFormacao"
-                onclick="adicionarLinhaFormacao()"
-                class="px-3.5 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-extrabold shrink-0 transition"
-              >
-                + Adicionar Linha
-              </button>
-            </div>
-          </div>
+        <div>
+          <button
+            type="button"
+            id="btnAdicionarLinhaFormacao"
+            onclick="adicionarLinhaFormacao()"
+            class="px-4 py-2.5 rounded-md bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-extrabold transition"
+          >
+            Adicionar Linha
+          </button>
+        </div>
 
-          <div>
-            <label class="op-label">Cabeça / Sentido do Trem</label>
-            <div id="ocupSentidoCabecaBox" class="text-xs font-bold py-2.5 px-3 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-              A 1ª linha adicionada definirá a cabeça / sentido do trem.
-            </div>
+        <div id="ocupSentidoCabecaBox" class="mt-2 text-xs text-slate-600 dark:text-slate-300"></div>
+        <div id="ocupLinhasSelecionadasLista" class="mt-2.5 flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- 1B. AMV -->
+      <div id="ocupAmvTravaBox" class="op-panel-box border-l-4 border-l-purple-600">
+        <div class="op-section-title">
+          <span>AMV</span>
+          <div class="flex items-center gap-2">
+            <span id="ocupBadgeQtdAmvs" class="text-[11px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200 mono font-bold">0 AMV(s)</span>
+            <button
+              type="button"
+              onclick="limparAmvsFormacao()"
+              class="text-[11px] font-bold text-rose-600 hover:underline"
+            >
+              Limpar AMVs
+            </button>
           </div>
         </div>
 
-        <div id="ocupLinhasSelecionadasLista" class="mt-3 flex flex-wrap gap-2"></div>
+        <div>
+          <label for="ocupAmvSelect" class="op-label">Escolher AMV (Trava / Ligação Sequencial)</label>
+          <div class="flex items-center gap-2">
+            <select id="ocupAmvSelect" class="ctrl-input" style="margin-bottom: 0; flex: 1;" onchange="agendarRenderOcupacaoLinha()"></select>
+            <button
+              type="button"
+              id="btnAdicionarAmvFormacao"
+              onclick="adicionarAmvFormacao()"
+              class="px-3.5 py-2.5 rounded-md bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white text-xs font-extrabold shrink-0 transition"
+            >
+              + Adicionar AMV
+            </button>
+          </div>
+        </div>
+
+        <div id="ocupAmvLigacaoResumoBox" class="mt-2 text-xs text-slate-600 dark:text-slate-300"></div>
+        <div id="ocupAmvsSelecionadosLista" class="mt-2.5 flex flex-wrap gap-2"></div>
       </div>
 
       <!-- 2. LOCOMOTIVA -->
@@ -1046,6 +1161,32 @@
                 placeholder="Descreva a avaria da locomotiva..."
               >
             </div>
+
+            <!-- Campo Estacionado logo abaixo de Condição Operacional (Locomotiva) -->
+            <div class="mt-3 pt-2.5 border-t border-amber-200/80 dark:border-amber-800/60">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                <input
+                  type="checkbox"
+                  id="ocupLocoEstacionadoCheckbox"
+                  onchange="aoAlterarEstacionadoLocomotiva()"
+                  class="w-4 h-4 rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                >
+                <span>Estacionado</span>
+              </label>
+
+              <div id="ocupLocoResponsavelBox" class="hidden mt-2">
+                <label for="ocupLocoResponsavelInput" class="op-label text-slate-800 dark:text-slate-200">
+                  Responsável (Locomotiva Estacionada)
+                </label>
+                <input
+                  type="text"
+                  id="ocupLocoResponsavelInput"
+                  class="ctrl-input"
+                  style="margin-bottom: 0;"
+                  placeholder="Digite o nome do responsável..."
+                >
+              </div>
+            </div>
           </div>
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -1094,14 +1235,16 @@
 
         <!-- Seleção de Vazio / Carregado (exclusiva para HFE ou HPE) -->
         <div id="ocupVagaoCargaBox" class="hidden mt-3">
-          <label for="ocupVagaoCargaSelect" class="op-label">Situação de Carga (Vazio / Carregado)</label>
+          <label for="ocupVagaoCargaSelect" class="op-label">Situação de Carga (Vazio / Carregado / Em Carregamento / Em Descarga)</label>
           <select id="ocupVagaoCargaSelect" class="ctrl-input" style="margin-bottom: 0;">
             <option value="Vazio">Vazio</option>
             <option value="Carregado">Carregado</option>
+            <option value="Em Carregamento">Em Carregamento</option>
+            <option value="Em Descarga">Em Descarga</option>
           </select>
         </div>
 
-        <!-- Caixa externa separada para Condição (Avariado / Normal) -->
+        <!-- Caixa externa separada para Condição (Avariado / Normal) e Estacionado -->
         <div id="ocupVagaoEstadoExternoBox" class="hidden mt-3 p-3 rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/25">
           <label for="ocupVagaoEstadoExternoSelect" class="op-label text-amber-900 dark:text-amber-200">
             Condição Operacional (Avariado / Normal)
@@ -1121,6 +1264,32 @@
               style="margin-bottom: 0;"
               placeholder="Descreva a avaria do vagão..."
             >
+          </div>
+
+          <!-- Campo Estacionado logo abaixo de Condição Operacional (Vagão) -->
+          <div class="mt-3 pt-2.5 border-t border-amber-200/80 dark:border-amber-800/60">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-extrabold text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                id="ocupVagaoEstacionadoCheckbox"
+                onchange="aoAlterarEstacionadoVagao()"
+                class="w-4 h-4 rounded border-slate-400 text-purple-600 focus:ring-purple-500 cursor-pointer"
+              >
+              <span>Estacionado</span>
+            </label>
+
+            <div id="ocupVagaoResponsavelBox" class="hidden mt-2">
+              <label for="ocupVagaoResponsavelInput" class="op-label text-slate-800 dark:text-slate-200">
+                Responsável (Vagão Estacionado)
+              </label>
+              <input
+                type="text"
+                id="ocupVagaoResponsavelInput"
+                class="ctrl-input"
+                style="margin-bottom: 0;"
+                placeholder="Digite o nome do responsável..."
+              >
+            </div>
           </div>
         </div>
 
@@ -1274,7 +1443,7 @@
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-6 h-1.5 bg-[#9333ea] rounded inline-block"></span>
-        <strong>Roxo:</strong> Formação de Trem
+        <strong>Roxo:</strong> Formação / Trava AMV
       </span>
     </div>
   </div>
@@ -1439,6 +1608,8 @@
     };
 
     const JANELAS_CONTROLADOR = [
+      "secaoAcionamentoModoAmv",
+      "secaoResponsavelAmv",
       "secaoLoginControlador",
       "secaoCadastrarControlador",
       "secaoExcluirControlador",
@@ -1450,11 +1621,133 @@
       "secaoOcupacaoLinha"
     ];
 
+    let amvPendenteMovimentacao = null;
+
     window.fecharTodasJanelasControlador = function() {
       JANELAS_CONTROLADOR.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove("active");
       });
+    };
+
+    window.cancelarAcionamentoAmv = function() {
+      amvPendenteMovimentacao = null;
+      fecharTodasJanelasControlador();
+    };
+
+    function abrirAbaModoAcionamentoAmv(amv, proximoEstado, sentidoDestino) {
+      fecharTodasJanelasControlador();
+      amvPendenteMovimentacao = {
+        amvId: amv.id,
+        proximoEstado,
+        sentidoDestino
+      };
+      const tituloEl = document.getElementById("modoAmvTitulo");
+      const rotaEl = document.getElementById("modoAmvRotaDestino");
+      if (tituloEl) tituloEl.textContent = `Acionamento — AMV ${formatId(amv.id)}`;
+      if (rotaEl) rotaEl.textContent = sentidoDestino;
+
+      const secEl = document.getElementById("secaoAcionamentoModoAmv");
+      if (secEl) secEl.classList.add("active");
+    }
+
+    function abrirAbaResponsavelAmv(amv, proximoEstado, sentidoDestino) {
+      fecharTodasJanelasControlador();
+      amvPendenteMovimentacao = {
+        amvId: amv.id,
+        proximoEstado,
+        sentidoDestino
+      };
+
+      const idEl = document.getElementById("respAmvIdentificacao");
+      const rotaEl = document.getElementById("respAmvRotaDestino");
+      const msgEl = document.getElementById("mensagemResponsavelAmv");
+      const inputEl = document.getElementById("inputNomeResponsavelAmv");
+
+      if (idEl) idEl.textContent = `AMV ${formatId(amv.id)}`;
+      if (rotaEl) rotaEl.textContent = `Rota: ${sentidoDestino}`;
+      if (msgEl) msgEl.innerHTML = "";
+      if (inputEl) inputEl.value = "";
+
+      const secEl = document.getElementById("secaoResponsavelAmv");
+      if (secEl) secEl.classList.add("active");
+      if (inputEl) {
+        setTimeout(() => inputEl.focus(), 40);
+      }
+    }
+
+    function concluirMovimentacaoAmv(amv, proximoEstado, responsavelNome, modoAcionamento) {
+      selectedAmvId = amv.id;
+      amv.state = proximoEstado;
+      registrarEventoHistorico("amvs", {
+        amvId: amv.id,
+        sentido: extrairSentidoAmv(amv, amv.state),
+        estado: amv.state,
+        responsavel: responsavelNome,
+        modoAcionamento
+      });
+      alertsCleared = false;
+      amvPendenteMovimentacao = null;
+      fecharTodasJanelasControlador();
+      updateAll();
+      renderDiagnosticoOperacionalOcupacao();
+    }
+
+    window.confirmarAcionamentoEletricoAmv = function() {
+      if (!amvPendenteMovimentacao) return;
+      const amv = getAmv(amvPendenteMovimentacao.amvId);
+      if (!amv) {
+        cancelarAcionamentoAmv();
+        return;
+      }
+      concluirMovimentacaoAmv(
+        amv,
+        amvPendenteMovimentacao.proximoEstado,
+        "Elétrico",
+        "Elétrico"
+      );
+    };
+
+    window.escolherAcionamentoManualAmv = function() {
+      if (!amvPendenteMovimentacao) return;
+      const amv = getAmv(amvPendenteMovimentacao.amvId);
+      if (!amv) {
+        cancelarAcionamentoAmv();
+        return;
+      }
+      abrirAbaResponsavelAmv(
+        amv,
+        amvPendenteMovimentacao.proximoEstado,
+        amvPendenteMovimentacao.sentidoDestino
+      );
+    };
+
+    window.confirmarResponsavelAmv = function() {
+      if (!amvPendenteMovimentacao) return;
+      const inputEl = document.getElementById("inputNomeResponsavelAmv");
+      const msgEl = document.getElementById("mensagemResponsavelAmv");
+      const nomeResponsavel = (inputEl ? inputEl.value : "").trim();
+
+      if (!nomeResponsavel) {
+        if (msgEl) {
+          msgEl.innerHTML = `<div class="ctrl-error-text">Preencha o nome do Responsável para confirmar a movimentação.</div>`;
+        }
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      const amv = getAmv(amvPendenteMovimentacao.amvId);
+      if (!amv) {
+        cancelarAcionamentoAmv();
+        return;
+      }
+
+      concluirMovimentacaoAmv(
+        amv,
+        amvPendenteMovimentacao.proximoEstado,
+        nomeResponsavel,
+        "Manual"
+      );
     };
 
     window.mostrarSecaoLogin = function() {
@@ -1569,7 +1862,9 @@
             controladorMatricula: "102938",
             amvId: 31,
             sentido: "Sentido A1-A",
-            estado: "normal"
+            estado: "normal",
+            responsavel: "João Mendes",
+            modoAcionamento: "Manual"
           },
           {
             id: "seed_amv_2",
@@ -1580,7 +1875,9 @@
             controladorMatricula: "204819",
             amvId: 6,
             sentido: "L-2A sentido L-1C",
-            estado: "reverse"
+            estado: "reverse",
+            responsavel: "Pedro Lima",
+            modoAcionamento: "Manual"
           },
           {
             id: "seed_rest_1",
@@ -1603,6 +1900,30 @@
             controladorMatricula: "309182",
             linha: "L-1A",
             detalhe: "Adicionado AC44 → Total: 2 loco • 24 vagões • 455,00 m"
+          },
+          {
+            id: "seed_est_1",
+            categoria: "estacionada",
+            data: hoje,
+            hora: "09:35:15",
+            controladorNome: "Rafael Costa",
+            controladorMatricula: "309182",
+            linha: "G1-A",
+            unidade: "AC44 #4021",
+            responsavel: "Marcos Almeida",
+            detalhe: "Locomotiva AC44 #4021 estacionada na linha G1-A (Responsável: Marcos Almeida)"
+          },
+          {
+            id: "seed_est_2",
+            categoria: "estacionada",
+            data: hoje,
+            hora: "09:50:10",
+            controladorNome: "Mariana Souza",
+            controladorMatricula: "204819",
+            linha: "A1-B",
+            unidade: "12x HFE",
+            responsavel: "Paulo Henrique",
+            detalhe: "12x Vagão HFE estacionado na linha A1-B (Responsável: Paulo Henrique)"
           }
         ];
         if (historicoRegistros.length === 0) {
@@ -1741,6 +2062,8 @@
               fraseAmv,
               amvNum,
               sentido,
+              item.responsavel || "",
+              item.modoAcionamento || "",
               item.controladorNome || "",
               item.controladorMatricula || "",
               item.hora || "",
@@ -1750,6 +2073,7 @@
               item.amv || "",
               item.validade || "",
               item.linha || "",
+              item.unidade || "",
               item.detalhe || ""
             ].join(" ").toLowerCase();
             return combinado.includes(termoLower);
@@ -1772,6 +2096,7 @@
           const amvNum = formatId(Number(item.amvId || 0));
           const sentido = item.sentido || "";
           const fraseAmvSentido = `AMV ${amvNum} — ${sentido}`;
+          const responsavelNome = item.responsavel || (item.modoAcionamento === "Elétrico" ? "Elétrico" : "Não informado");
           const ctrlNome = item.controladorNome || "Não informado";
           const ctrlMat = item.controladorMatricula || "---";
           const hora = item.hora || "";
@@ -1789,6 +2114,10 @@
                 </span>
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-700/80">
+                <span class="kw-responsavel text-xs">
+                  <span>👷</span>
+                  <span>Responsável: ${realcarTermoBusca(responsavelNome, termo)}</span>
+                </span>
                 <span class="kw-controlador text-xs">
                   <span>👤</span>
                   <span>Controlador: ${realcarTermoBusca(ctrlNome, termo)}</span>
@@ -1834,6 +2163,46 @@
               </div>
               ${meta ? `<div class="text-xs text-slate-600 dark:text-slate-300 font-medium">${realcarTermoBusca(meta, termo)}</div>` : ""}
               <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200/80 dark:border-slate-700/80">
+                <span class="kw-controlador text-xs">
+                  <span>👤</span>
+                  <span>Controlador: ${realcarTermoBusca(ctrlNome, termo)}</span>
+                </span>
+                <span class="kw-matricula text-xs mono">
+                  <span>🪪</span>
+                  <span>Matrícula: ${realcarTermoBusca(ctrlMat, termo)}</span>
+                </span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else if (historicoCategoriaAtiva === "estacionada") {
+        listaEl.innerHTML = filtrados.map(item => {
+          const linha = item.linha || "";
+          const detalhe = item.detalhe || item.unidade || "";
+          const responsavelNome = item.responsavel || "Não informado";
+          const ctrlNome = item.controladorNome || "Não informado";
+          const ctrlMat = item.controladorMatricula || "---";
+          const hora = item.hora || "";
+
+          return `
+            <div class="hist-item-card space-y-2 text-xs sm:text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-900 dark:bg-purple-900/50 dark:text-purple-200 border border-purple-300 dark:border-purple-700 text-xs font-extrabold mono">
+                  🅿️ Linha ${realcarTermoBusca(linha, termo)}
+                </span>
+                <span class="kw-horario text-xs mono">
+                  <span>🕒</span>
+                  <span>Horário: ${realcarTermoBusca(hora, termo)}</span>
+                </span>
+              </div>
+              <div class="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                ${realcarTermoBusca(detalhe, termo)}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200/80 dark:border-slate-700/80">
+                <span class="kw-responsavel text-xs">
+                  <span>👷</span>
+                  <span>Responsável: ${realcarTermoBusca(responsavelNome, termo)}</span>
+                </span>
                 <span class="kw-controlador text-xs">
                   <span>👤</span>
                   <span>Controlador: ${realcarTermoBusca(ctrlNome, termo)}</span>
@@ -1896,7 +2265,8 @@
       const nomesCategoria = {
         amvs: "Histórico — AMV’s",
         restricao: "Histórico — Restrição",
-        ocupacao: "Histórico — Ocupação de Linha"
+        ocupacao: "Histórico — Ocupação de Linha",
+        estacionada: "Histórico — Vagão/Locomotiva Estacionada"
       };
 
       tituloEl.textContent = nomesCategoria[categoria] || "Histórico";
@@ -2086,7 +2456,7 @@
       { code: "E2-B",  group: "E-2",  label: "Linha E2B (PN Pier-1 → PN Pier-2)" },
       { code: "E2-C",  group: "E-2",  label: "Linha E2C (PN Pier-2 → Linha Açúcar/Grãos)" },
       { code: "E1-A",  group: "E-1",  label: "Linha E1A (AMV 30 → Final E2-C)" },
-      { code: "F1-A",  group: "F-1",  label: "Linha F1A (AMV 22 → AMV 28 → AMV 29)" },
+      { code: "F1-A",  group: "F-1",  label: "Linha F1A (AMV 22 → AMV 28)" },
       { code: "F1-B",  group: "F-1",  label: "Linha F1B (AMV 21 → AMV 19)" },
       { code: "F2-A",  group: "F-2",  label: "Linha F2A (AMV 23 → AMV 28)" },
       { code: "F2-B",  group: "F-2",  label: "Linha F2B (AMV 23 → Ferti / PN Pier-2)" },
@@ -2099,6 +2469,7 @@
     function normalizarCodigoPatio(valor) {
       const limpo = (valor || "").trim().toUpperCase().replace(/\s+/g, "");
       if (!limpo) return "";
+      if (limpo === "EF2-B" || limpo === "EF2B") return "F2-B";
       const exato = PATIO_SEGMENTS.find(s => s.code === limpo);
       if (exato) return exato.code;
       const match = limpo.match(/^([A-Z]+)(\d+)([A-Z])$/);
@@ -2136,7 +2507,7 @@
       "E2-B": { paths: ["M 184 328 L 184 462"] },
       "E2-C": { paths: ["M 184 462 L 184 715 L 204 732 L 320 732"] },
       "F1-B": { paths: ["M 64 472 L 64 574"] },
-      "F1-A": { paths: ["M 64 616 L 64 735 L 145 818 L 196 818 L 244 818"] },
+      "F1-A": { paths: ["M 64 616 L 64 735 L 145 818 L 196 818"] },
       "F2-B": { paths: ["M 28 644 L 28 462"] },
       "F2-A": { paths: ["M 28 644 L 28 738 L 135 842 L 172 842 L 196 818"] },
       "F3-C": { paths: ["M 568 152 L 288 152"] },
@@ -2159,6 +2530,7 @@
       "15-16": "M 28 266 L 64 294",
       "17-18": "M 64 344 L 28 372",
       "20-21": "M 28 546 L 64 574",
+      "21-22": "M 64 574 L 64 616",
       "22-23": "M 64 616 L 28 644",
       "24-25": "M 145 594 L 108 622",
       "26-27": "M 108 660 L 145 688",
@@ -2174,7 +2546,187 @@
       "28-29": "M 196 818 L 244 818"
     };
 
+    const TIPLAM_LINE_TO_AMV_PATHS = {
+      "F2-B": {
+        20: "M 28 462 L 28 546",
+        21: "M 28 462 L 28 546 L 64 574",
+        22: "M 28 462 L 28 546 L 64 574 L 64 616",
+        23: "M 28 462 L 28 644"
+      },
+      "F1-B": {
+        19: "M 64 574 L 64 472",
+        20: "M 64 472 L 64 574 L 28 546",
+        21: "M 64 472 L 64 574",
+        22: "M 64 472 L 64 616",
+        23: "M 64 472 L 64 616 L 28 644"
+      },
+      "F2-A": {
+        23: "M 28 738 L 28 644",
+        22: "M 28 738 L 28 644 L 64 616",
+        28: "M 135 842 L 172 842 L 196 818",
+        29: "M 135 842 L 172 842 L 196 818 L 244 818"
+      },
+      "F1-A": {
+        22: "M 64 735 L 64 616",
+        23: "M 64 735 L 64 616 L 28 644",
+        28: "M 64 616 L 64 735 L 145 818 L 196 818",
+        29: "M 64 616 L 64 735 L 145 818 L 244 818"
+      },
+      "G2-B": {
+        19: "M 108 518 L 64 472",
+        25: "M 108 518 L 108 622",
+        24: "M 108 518 L 108 622 L 145 594",
+        26: "M 108 518 L 108 660",
+        27: "M 108 518 L 108 660 L 145 688"
+      },
+      "G2-C": {
+        19: "M 64 294 L 64 472",
+        17: "M 64 294 L 64 344",
+        16: "M 64 472 L 64 294",
+        15: "M 64 294 L 28 266",
+        18: "M 64 294 L 64 344 L 28 372"
+      },
+      "F3-A": {
+        18: "M 28 400 L 28 372",
+        17: "M 28 400 L 28 372 L 64 344",
+        15: "M 28 400 L 28 266"
+      },
+      "F3-B": {
+        15: "M 152 152 L 28 242 L 28 266",
+        14: "M 152 152 L 288 152"
+      },
+      "F3-C": {
+        14: "M 568 152 L 288 152",
+        11: "M 288 152 L 568 152"
+      },
+      "L-3B": {
+        11: "M 1250 152 L 568 152",
+        3:  "M 568 152 L 1250 152"
+      },
+      "L-3A": {
+        3:  "M 1364 74 L 1250 152",
+        2:  "M 1250 152 L 1364 74"
+      },
+      "L-1A": {
+        2:  "M 1296 194 L 1364 142 L 1364 74",
+        4:  "M 1364 74 L 1364 142 L 1296 194"
+      },
+      "L-1B": {
+        4:  "M 874 241 L 1265 241 L 1296 194",
+        7:  "M 1296 194 L 1265 241 L 874 241"
+      },
+      "L-1C": {
+        7:  "M 696 241 L 874 241",
+        8:  "M 874 241 L 696 241"
+      },
+      "L-1D": {
+        8:  "M 634 284 L 675 284 L 696 241",
+        31: "M 696 241 L 675 284 L 634 284"
+      },
+      "L-2A": {
+        5:  "M 912 194 L 1226 194",
+        6:  "M 1226 194 L 912 194"
+      },
+      "L-2B": {
+        6:  "M 660 205 L 725 205 L 745 194 L 912 194",
+        9:  "M 912 194 L 745 194 L 725 205 L 660 205"
+      },
+      "T-B": {
+        9:  "M 576 205 L 660 205",
+        10: "M 660 205 L 576 205"
+      },
+      "T-A": {
+        10: "M 482 205 L 576 205",
+        12: "M 482 205 L 530 205",
+        13: "M 576 205 L 482 205"
+      },
+      "A1-A": {
+        31: "M 534 458 L 534 315 L 560 284 L 634 284",
+        30: "M 634 284 L 560 284 L 534 315 L 534 458"
+      },
+      "A1-B": {
+        30: "M 353 786 L 495 786 L 534 755 L 534 458",
+        28: "M 534 458 L 534 755 L 495 786 L 196 818"
+      },
+      "G1-A": {
+        31: "M 353 824 L 542 824 L 596 775 L 596 322 L 634 284",
+        29: "M 634 284 L 596 322 L 596 775 L 542 824 L 244 818"
+      }
+    };
+
     const tiplamPonteEntreLinhas = {};
+
+    function obterPathEntreDoisAmvs(amvA, amvB) {
+      const a = Number(amvA);
+      const b = Number(amvB);
+      if (!a || !b || a === b) return null;
+      const keyDireto = `${a}-${b}`;
+      if (tiplamAmvRoutingPaths[keyDireto]) return tiplamAmvRoutingPaths[keyDireto];
+      const keyInverso = `${b}-${a}`;
+      if (tiplamAmvRoutingPaths[keyInverso]) return tiplamAmvRoutingPaths[keyInverso];
+
+      return null;
+    }
+
+    function calcularRotaTravaComposicaoRoxa(linhas, amvs) {
+      const pathsSet = new Set();
+      const lockedAmvsSet = new Set();
+
+      const linhasNorm = (Array.isArray(linhas) ? linhas : [])
+        .map(c => normalizarCodigoPatio(c))
+        .filter(Boolean);
+      const amvsNum = (Array.isArray(amvs) ? amvs : [])
+        .map(Number)
+        .filter(n => !isNaN(n) && n > 0);
+
+      amvsNum.forEach(id => lockedAmvsSet.add(id));
+
+      if (linhasNorm.length > 0 && amvsNum.length > 0) {
+        if (linhasNorm.length > 1) {
+          linhasNorm.forEach(code => {
+            const geom = tiplamSegmentGeom[code];
+            if (geom && Array.isArray(geom.paths)) {
+              geom.paths.forEach(d => pathsSet.add(d));
+            }
+          });
+        } else {
+          const primeiraLinha = linhasNorm[0];
+          const primeiroAmv = amvsNum[0];
+          const mapaLinha = TIPLAM_LINE_TO_AMV_PATHS[primeiraLinha];
+
+          if (mapaLinha && mapaLinha[primeiroAmv]) {
+            pathsSet.add(mapaLinha[primeiroAmv]);
+          } else {
+            const geom = tiplamSegmentGeom[primeiraLinha];
+            if (geom && Array.isArray(geom.paths)) {
+              geom.paths.forEach(d => pathsSet.add(d));
+            }
+          }
+        }
+
+        for (let i = 0; i < amvsNum.length - 1; i++) {
+          const linkPath = obterPathEntreDoisAmvs(amvsNum[i], amvsNum[i + 1]);
+          if (linkPath) pathsSet.add(linkPath);
+        }
+      } else if (linhasNorm.length > 0) {
+        linhasNorm.forEach(code => {
+          const geom = tiplamSegmentGeom[code];
+          if (geom && Array.isArray(geom.paths)) {
+            geom.paths.forEach(d => pathsSet.add(d));
+          }
+        });
+      } else if (amvsNum.length > 0) {
+        for (let i = 0; i < amvsNum.length - 1; i++) {
+          const linkPath = obterPathEntreDoisAmvs(amvsNum[i], amvsNum[i + 1]);
+          if (linkPath) pathsSet.add(linkPath);
+        }
+      }
+
+      return {
+        paths: [...pathsSet],
+        lockedAmvsSet
+      };
+    }
 
     function extrairSegmentosDeLDL(ldl) {
       if (!ldl) return [];
@@ -2645,7 +3197,7 @@
       updateAll();
     };
 
-    // ==================== OCUPAÇÃO DE LINHA DINÂMICA & FORMAÇÃO ROXA ====================
+    // ==================== OCUPAÇÃO DE LINHA DINÂMICA & FORMAÇÃO ROXA + TRAVA AMV + REGRAS OPERACIONAIS ====================
     const OCUPACAO_STORAGE_KEY = "tiplam_ocupacao_linhas_v1";
     const FORMACOES_ROXAS_STORAGE_KEY = "tiplam_formacoes_roxas_v1";
 
@@ -2668,8 +3220,213 @@
     let formacoesConfirmadasRoxa = [];
 
     let rascunhoLinhas = [];
+    let rascunhoAmvs = [];
     let rascunhoUnidades = [];
     let ocupRenderRafId = null;
+
+    // Regras de alinhamento favorável de chaves para ocupação entre linhas (AMVs)
+    const REGRAS_LIGACAO_ENTRE_LINHAS = [
+      {
+        id: "F3B_G2C",
+        linhasA: ["F3-B"],
+        linhasB: ["G2-C"],
+        amvsEnvolvidos: [15, 16, 17],
+        requisitos: [
+          { amvId: 15, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" },
+          { amvId: 16, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" },
+          { amvId: 17, estadoEsperado: "normal",  rotuloEstado: "Reta" }
+        ],
+        descricaoRota: "F3-B sentido G2-C"
+      },
+      {
+        id: "F3A_G2C",
+        linhasA: ["F3-A"],
+        linhasB: ["G2-C"],
+        amvsEnvolvidos: [17, 18],
+        requisitos: [
+          { amvId: 17, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" },
+          { amvId: 18, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" }
+        ],
+        descricaoRota: "F3-A sentido G2-C"
+      },
+      {
+        id: "G2B_A2B_A2A",
+        linhasA: ["G2-B", "G2-A"],
+        linhasB: ["A2-B", "A2-A"],
+        amvsEnvolvidos: [24, 25, 26, 27],
+        requisitos: [
+          { amvId: 24, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" },
+          { amvId: 25, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" }
+        ],
+        descricaoRota: "Ligação entre G2-B e A2-B / A2-A"
+      },
+      {
+        id: "L1C_L2A",
+        linhasA: ["L-1C", "L-1B"],
+        linhasB: ["L-2A", "L-2B"],
+        amvsEnvolvidos: [6, 7],
+        requisitos: [
+          { amvId: 6, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" },
+          { amvId: 7, estadoEsperado: "reverse", rotuloEstado: "Desvio / Ligação" }
+        ],
+        descricaoRota: "Ligação entre L-1C e L-2A"
+      }
+    ];
+
+    function obterLinhasEfetivasCandidatas() {
+      return [...rascunhoLinhas];
+    }
+
+    function obterAmvsEfetivosCandidatos() {
+      const amvs = [...rascunhoAmvs];
+      const selAmv = document.getElementById("ocupAmvSelect");
+      const amvAtual = Number(selAmv ? selAmv.value : 0);
+      if (amvs.length === 0 && amvAtual > 0) {
+        amvs.push(amvAtual);
+      }
+      return amvs;
+    }
+
+    // Regra 1: Verifica sobreposição de composição na mesma linha / rota / chaves travadas
+    function avaliarSobreposicaoOcupacaoLinha(linhasCandidatas, amvsCandidatos) {
+      const conflitos = [];
+      const setCandidatoLinhas = new Set((linhasCandidatas || []).map(c => normalizarCodigoPatio(c)).filter(Boolean));
+      const setCandidatoAmvs = new Set((amvsCandidatos || []).map(Number).filter(n => n > 0));
+      const rotaCandidata = calcularRotaTravaComposicaoRoxa([...setCandidatoLinhas], [...setCandidatoAmvs]);
+      const setCandidatoPaths = new Set(rotaCandidata.paths || []);
+
+      (formacoesConfirmadasRoxa || []).forEach(form => {
+        const formLinhas = (form.linhas || []).map(c => normalizarCodigoPatio(c)).filter(Boolean);
+        const formAmvs = (form.amvs || []).map(Number).filter(n => n > 0);
+        const rotaExistente = calcularRotaTravaComposicaoRoxa(formLinhas, formAmvs);
+        const setExistentePaths = new Set(rotaExistente.paths || []);
+
+        const linhasComuns = formLinhas.filter(c => setCandidatoLinhas.has(c));
+        const amvsComuns = formAmvs.filter(id => setCandidatoAmvs.has(id));
+        const trechosComuns = [...setCandidatoPaths].filter(d => setExistentePaths.has(d));
+
+        const rotaExistenteStr = [
+          formLinhas.join(" → "),
+          formAmvs.length > 0 ? `chaves ${formAmvs.map(a => formatId(a)).join(" → ")}` : ""
+        ].filter(Boolean).join(" / ");
+
+        if (linhasComuns.length > 0 || amvsComuns.length > 0 || trechosComuns.length > 0) {
+          const detalhes = [];
+          if (linhasComuns.length > 0) {
+            detalhes.push(`linha(s) já ocupada(s): ${linhasComuns.join(", ")}`);
+          }
+          if (amvsComuns.length > 0) {
+            detalhes.push(`chave(s) já bloqueada(s): ${amvsComuns.map(a => `AMV ${formatId(a)}`).join(", ")}`);
+          }
+          if (linhasComuns.length === 0 && amvsComuns.length === 0 && trechosComuns.length > 0) {
+            detalhes.push("trecho de via/ligação já ocupado por outra composição");
+          }
+          conflitos.push(
+            `Sobreposição bloqueada com composição em [${rotaExistenteStr}] (${detalhes.join(" e ")}).`
+          );
+        }
+      });
+
+      return {
+        bloqueado: conflitos.length > 0,
+        conflitos
+      };
+    }
+
+    // Regra 2: Verifica se as chaves de ligação entre linhas estão alinhadas favoravelmente
+    function avaliarChavesLigacaoEntreLinhas(linhasCandidatas, amvsCandidatos) {
+      const linhasNorm = (linhasCandidatas || []).map(c => normalizarCodigoPatio(c)).filter(Boolean);
+      const amvsNum = (amvsCandidatos || []).map(Number).filter(n => n > 0);
+      const setLinhas = new Set(linhasNorm);
+      const setAmvs = new Set(amvsNum);
+
+      const falhas = [];
+      const regrasFavoraveis = [];
+
+      REGRAS_LIGACAO_ENTRE_LINHAS.forEach(regra => {
+        const temGrupoA = regra.linhasA.some(l => setLinhas.has(l));
+        const temGrupoB = regra.linhasB.some(l => setLinhas.has(l));
+        const temAmvDaRegra = regra.amvsEnvolvidos.some(id => setAmvs.has(id));
+
+        const regraAplicavel = (temGrupoA && temGrupoB) || temAmvDaRegra;
+        if (!regraAplicavel) return;
+
+        const pendenciasRegra = [];
+        regra.requisitos.forEach(req => {
+          const amvObj = getAmv(req.amvId);
+          const estadoAtual = amvObj ? amvObj.state : "normal";
+          if (estadoAtual !== req.estadoEsperado) {
+            const estadoAtualLabel = estadoAtual === "reverse" ? "Desvio / Ligação" : "Reta";
+            pendenciasRegra.push(
+              `Chave ${formatId(req.amvId)} está em ${estadoAtualLabel}, mas precisa estar em ${req.rotuloEstado}`
+            );
+          }
+        });
+
+        if (pendenciasRegra.length > 0) {
+          falhas.push(
+            `${regra.descricaoRota}: ${pendenciasRegra.join("; ")}.`
+          );
+        } else {
+          const resumoChaves = regra.requisitos
+            .map(r => `Chave ${formatId(r.amvId)} em ${r.rotuloEstado}`)
+            .join(" e ");
+          regrasFavoraveis.push(`${regra.descricaoRota} (${resumoChaves})`);
+        }
+      });
+
+      return {
+        bloqueado: falhas.length > 0,
+        falhas,
+        regrasFavoraveis
+      };
+    }
+
+    function renderDiagnosticoOperacionalOcupacao() {
+      const box = document.getElementById("ocupDiagnosticoOperacional");
+      if (!box) return;
+
+      const linhasEfetivas = obterLinhasEfetivasCandidatas();
+      const amvsEfetivos = obterAmvsEfetivosCandidatos();
+
+      const sobreposicao = avaliarSobreposicaoOcupacaoLinha(linhasEfetivas, amvsEfetivos);
+      const chaves = avaliarChavesLigacaoEntreLinhas(linhasEfetivas, amvsEfetivos);
+
+      const cards = [];
+
+      if (sobreposicao.bloqueado) {
+        cards.push(`
+          <div class="p-3 rounded-lg border border-rose-400 bg-rose-50 dark:bg-rose-950/45 dark:border-rose-600 text-rose-950 dark:text-rose-100 text-xs">
+            <div class="font-extrabold mb-1">🚫 Ocupação Bloqueada — Sobreposição de Linha / Rota</div>
+            <ul class="list-disc pl-4 space-y-0.5 font-semibold">
+              ${sobreposicao.conflitos.map(c => `<li>${escapeHtml(c)}</li>`).join("")}
+            </ul>
+          </div>
+        `);
+      }
+
+      if (chaves.bloqueado) {
+        cards.push(`
+          <div class="p-3 rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-950/45 dark:border-amber-600 text-amber-950 dark:text-amber-100 text-xs">
+            <div class="font-extrabold mb-1">⚠️ Chaves de Ligação Não Favoráveis — Ocupação Bloqueada</div>
+            <ul class="list-disc pl-4 space-y-0.5 font-semibold">
+              ${chaves.falhas.map(f => `<li>${escapeHtml(f)}</li>`).join("")}
+            </ul>
+            <div class="mt-1.5 text-[11px] opacity-90">
+              Alinhe as chaves seletoras diretamente no sinótico e retorne para confirmar a ocupação.
+            </div>
+          </div>
+        `);
+      } else if (chaves.regrasFavoraveis.length > 0) {
+        cards.push(`
+          <div class="p-2.5 rounded-lg border border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 text-xs font-bold">
+            ✅ Chaves Favoráveis: ${escapeHtml(chaves.regrasFavoraveis.join(" • "))}
+          </div>
+        `);
+      }
+
+      box.innerHTML = cards.join("");
+    }
 
     function carregarOcupacaoStorage() {
       try {
@@ -2728,18 +3485,17 @@
     }
 
     function popularSelectLinhaOcupacao() {
-      const sel = document.getElementById("ocupLinhaSelect");
-      if (sel && sel.options.length === 0) {
-        const frag = document.createDocumentFragment();
-        LINHAS_OCUPACAO_TIPLAM.forEach(code => {
-          const segObj = PATIO_SEGMENTS.find(s => s.code === code);
+      const selAmv = document.getElementById("ocupAmvSelect");
+      if (selAmv && selAmv.options.length === 0) {
+        const fragAmv = document.createDocumentFragment();
+        amvsData.forEach(amv => {
           const opt = document.createElement("option");
-          opt.value = code;
-          opt.textContent = segObj ? `${code} — ${segObj.label}` : `Linha ${code}`;
-          frag.appendChild(opt);
+          opt.value = String(amv.id);
+          opt.textContent = `AMV ${formatId(amv.id)}`;
+          fragAmv.appendChild(opt);
         });
-        sel.appendChild(frag);
-        sel.value = "L-1A";
+        selAmv.appendChild(fragAmv);
+        selAmv.value = "20";
       }
     }
 
@@ -2767,7 +3523,7 @@
 
       if (rascunhoLinhas.length === 0) {
         if (sentidoBox) {
-          sentidoBox.innerHTML = `<span class="text-slate-500 dark:text-slate-400">A 1ª linha adicionada definirá a cabeça / sentido do trem.</span>`;
+          sentidoBox.innerHTML = "";
         }
         if (listaLinhasEl) listaLinhasEl.innerHTML = "";
         return;
@@ -2801,23 +3557,88 @@
       }
     }
 
+    function renderSecaoAmvRascunho() {
+      const badgeQtdAmvs = document.getElementById("ocupBadgeQtdAmvs");
+      const resumoBox = document.getElementById("ocupAmvLigacaoResumoBox");
+      const listaAmvsEl = document.getElementById("ocupAmvsSelecionadosLista");
+
+      if (badgeQtdAmvs) {
+        badgeQtdAmvs.textContent = `${rascunhoAmvs.length} AMV(s)`;
+      }
+
+      if (rascunhoAmvs.length === 0) {
+        if (resumoBox) {
+          resumoBox.innerHTML = "";
+        }
+        if (listaAmvsEl) listaAmvsEl.innerHTML = "";
+        return;
+      }
+
+      const linhaRef = rascunhoLinhas[0] || "Linha";
+      const amvsFormatados = rascunhoAmvs.map(id => `AMV ${formatId(Number(id))}`);
+      const ligacaoTexto = rascunhoAmvs.length > 1
+        ? `${escapeHtml(linhaRef)} até ${escapeHtml(amvsFormatados[0])} → ligações ${escapeHtml(amvsFormatados.join(" → "))}`
+        : `${escapeHtml(linhaRef)} até ${escapeHtml(amvsFormatados[0])} (chave travada em roxo)`;
+
+      if (resumoBox) {
+        resumoBox.innerHTML = `
+          <span class="text-purple-700 dark:text-purple-300 font-extrabold">Trava / Ligação Roxa:</span>
+          <span class="mono font-extrabold text-slate-900 dark:text-white">${ligacaoTexto}</span>
+        `;
+      }
+
+      if (listaAmvsEl) {
+        listaAmvsEl.innerHTML = rascunhoAmvs.map((idNum, idx) => {
+          const isUltimo = idx === rascunhoAmvs.length - 1;
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-purple-100 text-purple-950 border-purple-400 dark:bg-purple-900/55 dark:text-purple-100 dark:border-purple-500 text-xs font-extrabold mono">
+              <span>🔒 AMV ${escapeHtml(formatId(Number(idNum)))}</span>
+              ${!isUltimo ? `<span class="text-purple-600 dark:text-purple-300 font-black">→</span>` : ""}
+              <button type="button" onclick="removerAmvRascunho(${idx})" title="Remover AMV" class="ml-0.5 hover:text-rose-600 font-black">×</button>
+            </span>
+          `;
+        }).join("");
+      }
+    }
+
     window.adicionarLinhaFormacao = function() {
-      const sel = document.getElementById("ocupLinhaSelect");
-      if (!sel) return;
-      const code = normalizarCodigoPatio(sel.value || "");
-      if (!code) return;
+      const disponivel = LINHAS_OCUPACAO_TIPLAM.find(c => !rascunhoLinhas.includes(c));
+      if (!disponivel) {
+        setMensagemOcupacao(`<div class="ctrl-error-text">Todas as linhas disponíveis já foram adicionadas à formação.</div>`);
+        return;
+      }
 
       setMensagemOcupacao("");
-      if (!rascunhoLinhas.includes(code)) {
-        rascunhoLinhas.push(code);
-        const proximo = LINHAS_OCUPACAO_TIPLAM.find(c => !rascunhoLinhas.includes(c));
-        if (proximo) sel.value = proximo;
-      }
+      rascunhoLinhas.push(disponivel);
       agendarRenderOcupacaoLinha();
     };
 
     window.removerLinhaRascunho = function(index) {
       rascunhoLinhas.splice(index, 1);
+      agendarRenderOcupacaoLinha();
+    };
+
+    window.adicionarAmvFormacao = function() {
+      const selAmv = document.getElementById("ocupAmvSelect");
+      if (!selAmv) return;
+      const idNum = Number(selAmv.value);
+      if (!idNum || isNaN(idNum)) return;
+
+      setMensagemOcupacao("");
+      if (!rascunhoAmvs.includes(idNum)) {
+        rascunhoAmvs.push(idNum);
+      }
+      agendarRenderOcupacaoLinha();
+    };
+
+    window.removerAmvRascunho = function(index) {
+      rascunhoAmvs.splice(index, 1);
+      agendarRenderOcupacaoLinha();
+    };
+
+    window.limparAmvsFormacao = function() {
+      rascunhoAmvs = [];
+      setMensagemOcupacao("");
       agendarRenderOcupacaoLinha();
     };
 
@@ -2836,6 +3657,7 @@
       if (detalhesBox) detalhesBox.classList.remove("hidden");
       if (extrasBox) extrasBox.classList.remove("hidden");
       aoAlterarCondicaoLocomotiva();
+      aoAlterarEstacionadoLocomotiva();
     };
 
     window.aoAlterarCondicaoLocomotiva = function() {
@@ -2853,6 +3675,21 @@
       }
     };
 
+    window.aoAlterarEstacionadoLocomotiva = function() {
+      const chk = document.getElementById("ocupLocoEstacionadoCheckbox");
+      const respBox = document.getElementById("ocupLocoResponsavelBox");
+      const respInput = document.getElementById("ocupLocoResponsavelInput");
+      const marcado = Boolean(chk && chk.checked);
+
+      if (respBox) {
+        if (marcado) respBox.classList.remove("hidden");
+        else respBox.classList.add("hidden");
+      }
+      if (!marcado && respInput) {
+        respInput.value = "";
+      }
+    };
+
     function prepararNovoCampoLocomotiva() {
       const selModelo = document.getElementById("ocupLocoModeloSelect");
       const inputNumero = document.getElementById("ocupLocoNumeroInput");
@@ -2860,6 +3697,8 @@
       const selEstado = document.getElementById("ocupLocoEstadoSelect");
       const selCond = document.getElementById("ocupLocoCondicaoSelect");
       const inputAvaria = document.getElementById("ocupLocoAvariaInput");
+      const chkEst = document.getElementById("ocupLocoEstacionadoCheckbox");
+      const inputResp = document.getElementById("ocupLocoResponsavelInput");
 
       if (selModelo) selModelo.value = "";
       if (inputNumero) inputNumero.value = "";
@@ -2867,7 +3706,10 @@
       if (selEstado) selEstado.value = "Ligada";
       if (selCond) selCond.value = "Normal";
       if (inputAvaria) inputAvaria.value = "";
+      if (chkEst) chkEst.checked = false;
+      if (inputResp) inputResp.value = "";
 
+      document.getElementById("ocupLocoResponsavelBox").classList.add("hidden");
       document.getElementById("ocupLocoAvariaBox").classList.add("hidden");
       document.getElementById("ocupLocoDetalhesContainer").classList.add("hidden");
       document.getElementById("ocupLocoOpcoesExtras").classList.add("hidden");
@@ -2881,6 +3723,10 @@
       const condicao = (document.getElementById("ocupLocoCondicaoSelect").value || "Normal").trim();
       const avariaInput = document.getElementById("ocupLocoAvariaInput");
       const avariaDescricao = condicao === "Avariada" && avariaInput ? avariaInput.value.trim() : "";
+      const chkEst = document.getElementById("ocupLocoEstacionadoCheckbox");
+      const estacionado = Boolean(chkEst && chkEst.checked);
+      const respInput = document.getElementById("ocupLocoResponsavelInput");
+      const responsavel = estacionado && respInput ? respInput.value.trim() : "";
 
       if (!modelo) {
         setMensagemOcupacao(`<div class="ctrl-error-text">Escolha o modelo da locomotiva.</div>`);
@@ -2894,6 +3740,10 @@
         setMensagemOcupacao(`<div class="ctrl-error-text">Preencha a descrição da avaria da locomotiva.</div>`);
         return;
       }
+      if (estacionado && !responsavel) {
+        setMensagemOcupacao(`<div class="ctrl-error-text">Preencha o nome do responsável pela locomotiva estacionada.</div>`);
+        return;
+      }
 
       setMensagemOcupacao("");
       rascunhoUnidades.push({
@@ -2904,10 +3754,11 @@
         estado,
         condicao,
         avaria: avariaDescricao,
+        estacionado,
+        responsavel,
         quantidade: 1
       });
 
-      // Fecha/registra esta locomotiva na formação e deixa o campo pronto para adicionar outra caso queira
       prepararNovoCampoLocomotiva();
       agendarRenderOcupacaoLinha();
     };
@@ -2924,6 +3775,21 @@
       }
       if (!isAvariado && avariaInput) {
         avariaInput.value = "";
+      }
+    };
+
+    window.aoAlterarEstacionadoVagao = function() {
+      const chk = document.getElementById("ocupVagaoEstacionadoCheckbox");
+      const respBox = document.getElementById("ocupVagaoResponsavelBox");
+      const respInput = document.getElementById("ocupVagaoResponsavelInput");
+      const marcado = Boolean(chk && chk.checked);
+
+      if (respBox) {
+        if (marcado) respBox.classList.remove("hidden");
+        else respBox.classList.add("hidden");
+      }
+      if (!marcado && respInput) {
+        respInput.value = "";
       }
     };
 
@@ -2946,15 +3812,14 @@
       if (acoesBox) acoesBox.classList.remove("hidden");
 
       if (tipo === "HFE" || tipo === "HPE") {
-        // Vazio/Carregado fica na seleção de carga; Avariado/Normal fica fora em caixa própria
         if (cargaBox) cargaBox.classList.remove("hidden");
         if (estadoExternoBox) estadoExternoBox.classList.remove("hidden");
       } else {
-        // Madrinha: sem caixa Vazio/Carregado; usa apenas caixa externa Avariado/Normal
         if (cargaBox) cargaBox.classList.add("hidden");
         if (estadoExternoBox) estadoExternoBox.classList.remove("hidden");
       }
       aoAlterarCondicaoVagao();
+      aoAlterarEstacionadoVagao();
     };
 
     function resetarCampoVagaoAtual() {
@@ -2962,7 +3827,10 @@
       document.getElementById("ocupVagaoCargaSelect").value = "Vazio";
       document.getElementById("ocupVagaoEstadoExternoSelect").value = "Normal";
       document.getElementById("ocupVagaoAvariaInput").value = "";
+      document.getElementById("ocupVagaoEstacionadoCheckbox").checked = false;
+      document.getElementById("ocupVagaoResponsavelInput").value = "";
       document.getElementById("ocupVagaoQuantidadeInput").value = "1";
+      document.getElementById("ocupVagaoResponsavelBox").classList.add("hidden");
       document.getElementById("ocupVagaoAvariaBox").classList.add("hidden");
       document.getElementById("ocupVagaoQuantidadeBox").classList.add("hidden");
       document.getElementById("ocupVagaoCargaBox").classList.add("hidden");
@@ -2976,6 +3844,10 @@
       const cargaSelect = document.getElementById("ocupVagaoCargaSelect");
       const estadoExternoSelect = document.getElementById("ocupVagaoEstadoExternoSelect");
       const avariaInput = document.getElementById("ocupVagaoAvariaInput");
+      const chkEst = document.getElementById("ocupVagaoEstacionadoCheckbox");
+      const estacionado = Boolean(chkEst && chkEst.checked);
+      const respInput = document.getElementById("ocupVagaoResponsavelInput");
+      const responsavel = estacionado && respInput ? respInput.value.trim() : "";
 
       if (!tipo) {
         setMensagemOcupacao(`<div class="ctrl-error-text">Escolha o tipo de vagão.</div>`);
@@ -2992,6 +3864,10 @@
         setMensagemOcupacao(`<div class="ctrl-error-text">Preencha a descrição da avaria do vagão.</div>`);
         return;
       }
+      if (estacionado && !responsavel) {
+        setMensagemOcupacao(`<div class="ctrl-error-text">Preencha o nome do responsável pelo vagão estacionado.</div>`);
+        return;
+      }
 
       const carga = (tipo === "HFE" || tipo === "HPE") && cargaSelect
         ? cargaSelect.value.trim()
@@ -3004,6 +3880,8 @@
         carga,
         condicao: condicaoExterna,
         avaria: avariaDescricao,
+        estacionado,
+        responsavel,
         quantidade: qtdNum
       });
 
@@ -3016,6 +3894,9 @@
       if (u.carga) partes.push(u.carga);
       if (u.condicao) partes.push(u.condicao);
       if (u.avaria) partes.push(`Avaria: ${u.avaria}`);
+      if (u.estacionado) {
+        partes.push(u.responsavel ? `Estacionado (Resp.: ${u.responsavel})` : "Estacionado");
+      }
       const sufixo = partes.length > 0 ? ` (${partes.join(" • ")})` : "";
       return `${u.quantidade}x ${u.model}${sufixo}`;
     }
@@ -3028,6 +3909,8 @@
       const geralEl = document.getElementById("ocupResumoGeralLista");
 
       renderSecaoLinhaRascunho();
+      renderSecaoAmvRascunho();
+      renderDiagnosticoOperacionalOcupacao();
 
       const m = calcularMetricasLinha(rascunhoUnidades);
       if (resumoFormacaoEl) {
@@ -3043,7 +3926,8 @@
           stripEl.innerHTML = rascunhoUnidades.map((u, idx) => {
             if (u.kind === "loco") {
               const avariaPart = u.avaria ? ` • Avaria: ${u.avaria}` : "";
-              const desc = `${u.model} #${u.numero} (${u.orientacao} • ${u.estado} • ${u.condicao}${avariaPart})`;
+              const estPart = u.estacionado ? ` • Estacionado (Resp.: ${u.responsavel || "Não informado"})` : "";
+              const desc = `${u.model} #${u.numero} (${u.orientacao} • ${u.estado} • ${u.condicao}${avariaPart}${estPart})`;
               return `
                 <button type="button" title="Clique para remover ${escapeHtml(desc)}" onclick="removerUnidadeRascunho(${idx})" class="op-unit-badge op-unit-loco">
                   <span>🚆</span>
@@ -3071,13 +3955,23 @@
         } else {
           geralEl.innerHTML = formacoesConfirmadasRoxa.map(form => {
             const linhasTexto = (form.linhas || []).join(" → ");
+            const amvsLista = Array.isArray(form.amvs) ? form.amvs : [];
+            const amvsTexto = amvsLista.length > 0
+              ? ` • Trava AMV: ${amvsLista.map(a => formatId(Number(a))).join(" → ")}`
+              : "";
             const stats = calcularMetricasLinha(form.unidades || []);
             const detalhesUnidades = (form.unidades || []).map(u => {
               if (u.kind === "loco") {
                 const avariaInfo = u.avaria ? ` • Avaria: ${u.avaria}` : "";
-                return `Loc ${u.model} #${u.numero} [${u.orientacao}/${u.estado}/${u.condicao}${avariaInfo}]`;
+                const estInfo = u.estacionado ? ` • Estacionado (Resp.: ${u.responsavel || "Não informado"})` : "";
+                return `Loc ${u.model} #${u.numero} [${u.orientacao}/${u.estado}/${u.condicao}${avariaInfo}${estInfo}]`;
               }
-              const extra = [u.carga, u.condicao, u.avaria ? `Avaria: ${u.avaria}` : ""].filter(Boolean).join("/");
+              const extra = [
+                u.carga,
+                u.condicao,
+                u.avaria ? `Avaria: ${u.avaria}` : "",
+                u.estacionado ? `Estacionado (Resp.: ${u.responsavel || "Não informado"})` : ""
+              ].filter(Boolean).join("/");
               return `${u.quantidade}x ${u.model}${extra ? ` [${extra}]` : ""}`;
             }).join(" • ");
 
@@ -3085,7 +3979,7 @@
               <div class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-purple-300 dark:border-purple-700">
                 <div class="min-w-0 space-y-0.5">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-extrabold mono text-purple-900 dark:text-purple-200">Cabeça/Sentido: ${escapeHtml(linhasTexto)}</span>
+                    <span class="font-extrabold mono text-purple-900 dark:text-purple-200">Cabeça/Sentido: ${escapeHtml(linhasTexto)}${escapeHtml(amvsTexto)}</span>
                     <span class="mono font-semibold text-slate-600 dark:text-slate-300">(${stats.locos} loco • ${stats.wagons} vagões • ${stats.metros.toFixed(2).replace(".", ",")} m)</span>
                   </div>
                   ${detalhesUnidades ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 break-words">${escapeHtml(detalhesUnidades)}</div>` : ""}
@@ -3107,10 +4001,11 @@
 
     function resetarCamposRascunhoOcupacao() {
       rascunhoLinhas = [];
+      rascunhoAmvs = [];
       rascunhoUnidades = [];
 
-      const selLinha = document.getElementById("ocupLinhaSelect");
-      if (selLinha) selLinha.value = "L-1A";
+      const selAmv = document.getElementById("ocupAmvSelect");
+      if (selAmv) selAmv.value = "20";
 
       prepararNovoCampoLocomotiva();
       resetarCampoVagaoAtual();
@@ -3143,25 +4038,20 @@
 
       popularSelectLinhaOcupacao();
       rascunhoLinhas = Array.isArray(alvo.linhas) ? [...alvo.linhas] : [];
+      rascunhoAmvs = Array.isArray(alvo.amvs) ? [...alvo.amvs] : [];
       rascunhoUnidades = Array.isArray(alvo.unidades) ? alvo.unidades.map(u => ({ ...u })) : [];
 
       formacoesConfirmadasRoxa = formacoesConfirmadasRoxa.filter(f => f.id !== id);
       salvarOcupacaoStorage();
 
-      setMensagemOcupacao(`<div class="ctrl-ok-text">Formação carregada para edição. Ajuste linhas/unidades e clique em "Confirmar Formação" para salvar.</div>`);
+      setMensagemOcupacao(`<div class="ctrl-ok-text">Formação carregada para edição. Ajuste linhas, AMVs e unidades e clique em "Confirmar Formação" para salvar.</div>`);
       renderOcupacaoLinha();
       updateAll();
     };
 
     window.confirmarOcupacaoLinhaRoxa = function() {
-      const selLinha = document.getElementById("ocupLinhaSelect");
-      const linhaAtualSelect = normalizarCodigoPatio(selLinha ? selLinha.value : "");
-      if (rascunhoLinhas.length === 0 && linhaAtualSelect) {
-        rascunhoLinhas.push(linhaAtualSelect);
-      }
-
       if (rascunhoLinhas.length === 0) {
-        setMensagemOcupacao(`<div class="ctrl-error-text">Escolha e adicione pelo menos uma Linha (cabeça / sentido do trem).</div>`);
+        setMensagemOcupacao(`<div class="ctrl-error-text">Clique em "Adicionar Linha" para definir ao menos uma Linha (cabeça / sentido do trem).</div>`);
         return;
       }
       if (rascunhoUnidades.length === 0) {
@@ -3169,13 +4059,33 @@
         return;
       }
 
+      const sobreposicao = avaliarSobreposicaoOcupacaoLinha(rascunhoLinhas, rascunhoAmvs);
+      if (sobreposicao.bloqueado) {
+        setMensagemOcupacao(
+          `<div class="ctrl-error-text">🚫 Não é permitido ocupar a mesma linha/rota: ${escapeHtml(sobreposicao.conflitos.join(" "))}</div>`
+        );
+        renderDiagnosticoOperacionalOcupacao();
+        return;
+      }
+
+      const chaves = avaliarChavesLigacaoEntreLinhas(rascunhoLinhas, rascunhoAmvs);
+      if (chaves.bloqueado) {
+        setMensagemOcupacao(
+          `<div class="ctrl-error-text">⚠️ Chaves de ligação não favoráveis para ocupação entre linhas: ${escapeHtml(chaves.falhas.join(" "))}</div>`
+        );
+        renderDiagnosticoOperacionalOcupacao();
+        return;
+      }
+
       const linhasCopia = [...rascunhoLinhas];
+      const amvsCopia = [...rascunhoAmvs];
       const unidadesCopia = rascunhoUnidades.map(u => ({ ...u }));
       const stats = calcularMetricasLinha(unidadesCopia);
 
       const novaFormacao = {
         id: "form_roxa_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         linhas: linhasCopia,
+        amvs: amvsCopia,
         cabecaSentido: linhasCopia[0],
         unidades: unidadesCopia,
         criadoEm: obterHoraAtualFormatada()
@@ -3192,10 +4102,35 @@
 
       salvarOcupacaoStorage();
 
+      const amvResumoHist = amvsCopia.length > 0
+        ? ` • AMVs: ${amvsCopia.map(a => formatId(Number(a))).join(" → ")}`
+        : "";
+      const estacionadosResumo = unidadesCopia
+        .filter(u => u.estacionado)
+        .map(u => {
+          const idUnidade = u.kind === "loco" ? `${u.model} #${u.numero}` : `${u.quantidade}x ${u.model}`;
+          return `${idUnidade} Estacionado (Resp.: ${u.responsavel || "Não informado"})`;
+        });
+      const estacionadoHistStr = estacionadosResumo.length > 0 ? ` • ${estacionadosResumo.join("; ")}` : "";
+
       registrarEventoHistorico("ocupacao", {
         linha: linhasCopia.join(" → "),
-        detalhe: `Formação (Cabeça ${linhasCopia[0]}): ${stats.locos} loco • ${stats.wagons} vagões • ${stats.metros.toFixed(2).replace(".", ",")} m`
+        detalhe: `Formação (Cabeça ${linhasCopia[0]}${amvResumoHist}): ${stats.locos} loco • ${stats.wagons} vagões • ${stats.metros.toFixed(2).replace(".", ",")} m${estacionadoHistStr}`
       });
+
+      unidadesCopia
+        .filter(u => u.estacionado)
+        .forEach(u => {
+          const idUnidade = u.kind === "loco" ? `Locomotiva ${u.model} #${u.numero}` : `${u.quantidade}x Vagão ${u.model}`;
+          const extraCond = u.condicao && u.condicao !== "Normal" ? ` • ${u.condicao}` : "";
+          const extraAvaria = u.avaria ? ` • Avaria: ${u.avaria}` : "";
+          registrarEventoHistorico("estacionada", {
+            linha: linhasCopia.join(" → "),
+            unidade: idUnidade,
+            responsavel: u.responsavel || "Não informado",
+            detalhe: `${idUnidade} estacionada na linha ${linhasCopia.join(" → ")}${extraCond}${extraAvaria} (Responsável: ${u.responsavel || "Não informado"})`
+          });
+        });
 
       resetarCamposRascunhoOcupacao();
       setMensagemOcupacao("");
@@ -3214,23 +4149,35 @@
       const lista = Array.isArray(formacoesConfirmadasRoxa) ? formacoesConfirmadasRoxa : [];
       const pathsSet = new Set();
       const segsSet = new Set();
+      const lockedAmvsSet = new Set();
 
       lista.forEach(form => {
         const linhas = Array.isArray(form.linhas) ? form.linhas : [];
+        const amvs = Array.isArray(form.amvs) ? form.amvs : [];
         const normalizadas = linhas.map(c => normalizarCodigoPatio(c)).filter(Boolean);
-        normalizadas.forEach(code => {
-          segsSet.add(code);
-          const geom = tiplamSegmentGeom[code];
-          if (geom && Array.isArray(geom.paths)) {
-            geom.paths.forEach(d => pathsSet.add(d));
-          }
-        });
+
+        if (amvs.length > 0) {
+          const rota = calcularRotaTravaComposicaoRoxa(normalizadas, amvs);
+          rota.paths.forEach(d => pathsSet.add(d));
+          rota.lockedAmvsSet.forEach(id => lockedAmvsSet.add(id));
+          if (normalizadas.length > 0) segsSet.add(normalizadas[0]);
+          normalizadas.slice(1).forEach(code => segsSet.add(code));
+        } else {
+          normalizadas.forEach(code => {
+            segsSet.add(code);
+            const geom = tiplamSegmentGeom[code];
+            if (geom && Array.isArray(geom.paths)) {
+              geom.paths.forEach(d => pathsSet.add(d));
+            }
+          });
+        }
       });
 
       return {
         ativas: lista,
         paths: [...pathsSet],
-        segsSet
+        segsSet,
+        lockedAmvsSet
       };
     }
 
@@ -3724,7 +4671,7 @@
       });
     }
 
-    function renderAmvs(amvsLdlSet = new Set(), amvsRestricaoSet = new Set()) {
+    function renderAmvs(amvsLdlSet = new Set(), amvsRestricaoSet = new Set(), lockedAmvsSet = new Set()) {
       const group = document.getElementById("layer-amvs");
       group.innerHTML = "";
       const contraIds = getContraAmvIds();
@@ -3734,18 +4681,22 @@
 
       amvsData.forEach(amv => {
         const isFixedBlue = Boolean(amv.fixedBlue);
+        const isLockedPurple = !isFixedBlue && lockedAmvsSet.has(amv.id);
         const isNormal = amv.state === "normal";
         const isVisualRed = isAmvVisuallyRed(amv);
         const isSelected = amv.id === selectedAmvId;
         const isContra = contraIds.has(amv.id);
         const isEmAlertaLDL = amvsLdlSet.has(amv.id);
         const isEmAlertaRest = amvsRestricaoSet.has(amv.id);
-        const color = isFixedBlue ? "#2563eb" : (isVisualRed ? "#ef4444" : "#22c55e");
-        const nodeFillColor = isEmAlertaRest ? "#f97316" : color;
+        const baseColor = isFixedBlue ? "#2563eb" : (isVisualRed ? "#ef4444" : "#22c55e");
+        const color = isLockedPurple ? "#9333ea" : baseColor;
+        const nodeFillColor = isLockedPurple ? "#9333ea" : (isEmAlertaRest ? "#f97316" : baseColor);
         const tickLen = 25;
 
         const g = createSvgEl("g", {
-          class: isEmAlertaRest ? "amv-node amv-restricao-alerta-piscando" : "amv-node",
+          class: isLockedPurple
+            ? "amv-node amv-travado-roxo"
+            : (isEmAlertaRest ? "amv-node amv-restricao-alerta-piscando" : "amv-node"),
           "data-id": amv.id
         });
 
@@ -3766,13 +4717,13 @@
               g.appendChild(createSvgEl("line", {
                 x1: amv.x, y1: amv.y, x2, y2,
                 stroke: rayOutline,
-                "stroke-width": "6.5",
+                "stroke-width": "7.5",
                 "stroke-linecap": "round"
               }));
               g.appendChild(createSvgEl("line", {
                 x1: amv.x, y1: amv.y, x2, y2,
                 stroke: color,
-                "stroke-width": "4.2",
+                "stroke-width": "4.8",
                 "stroke-linecap": "round"
               }));
             });
@@ -3781,45 +4732,43 @@
             const rad = (angle * Math.PI) / 180;
             const x2 = amv.x + Math.cos(rad) * tickLen;
             const y2 = amv.y + Math.sin(rad) * tickLen;
-            const isSingleDir = amv.id === 4 || amv.id === 5 || amv.id === 28;
-            const x1 = amv.x - Math.cos(rad) * (isNormal && !isSingleDir ? tickLen : 0);
-            const y1 = amv.y - Math.sin(rad) * (isNormal && !isSingleDir ? tickLen : 0);
 
             g.appendChild(createSvgEl("line", {
-              x1, y1, x2, y2,
+              x1: amv.x, y1: amv.y, x2, y2,
               stroke: rayOutline,
-              "stroke-width": "6.5",
+              "stroke-width": "7.5",
               "stroke-linecap": "round"
             }));
             g.appendChild(createSvgEl("line", {
-              x1, y1, x2, y2,
+              x1: amv.x, y1: amv.y, x2, y2,
               stroke: color,
-              "stroke-width": "4.2",
+              "stroke-width": "4.8",
               "stroke-linecap": "round"
             }));
           }
+        }
+
+        if (isLockedPurple) {
+          g.appendChild(createSvgEl("circle", {
+            cx: amv.x,
+            cy: amv.y,
+            r: "16.5",
+            fill: "none",
+            stroke: "#c084fc",
+            "stroke-width": "2.6",
+            "stroke-dasharray": "4 2.5"
+          }));
         }
 
         if (isEmAlertaLDL) {
           g.appendChild(createSvgEl("circle", {
             cx: amv.x,
             cy: amv.y,
-            r: "18.5",
+            r: "17",
             fill: "none",
             stroke: "#dc2626",
-            "stroke-width": "3.2",
+            "stroke-width": "3",
             class: "linha-ldl-alerta-piscando"
-          }));
-        }
-        if (isEmAlertaRest) {
-          g.appendChild(createSvgEl("circle", {
-            cx: amv.x,
-            cy: amv.y,
-            r: isEmAlertaLDL ? "22.5" : "19",
-            fill: "none",
-            stroke: "#f97316",
-            "stroke-width": "3.6",
-            class: "linha-restricao-alerta-piscando"
           }));
         }
 
@@ -3827,133 +4776,207 @@
           g.appendChild(createSvgEl("circle", {
             cx: amv.x,
             cy: amv.y,
-            r: "21",
+            r: "16",
             fill: "none",
-            stroke: "#dc2626",
+            stroke: "#e11d48",
             "stroke-width": "3",
+            "stroke-dasharray": "4 2",
             class: "contra-ring"
           }));
-        } else if (isSelected && !isEmAlertaLDL && !isEmAlertaRest) {
+        }
+
+        if (isSelected) {
           g.appendChild(createSvgEl("circle", {
             cx: amv.x,
             cy: amv.y,
-            r: "18.5",
+            r: "14",
             fill: "none",
-            stroke: dark ? "#60a5fa" : "#2563eb",
-            "stroke-width": "2.5",
-            "stroke-dasharray": "4 2"
+            stroke: isContra ? "#e11d48" : (isLockedPurple ? "#9333ea" : "#0284c7"),
+            "stroke-width": "2.4",
+            "stroke-dasharray": "3 2"
           }));
         }
 
         g.appendChild(createSvgEl("circle", {
           cx: amv.x,
           cy: amv.y,
-          r: "13.5",
+          r: "10.5",
           fill: nodeFillColor,
-          stroke: isEmAlertaRest ? "#ffedd5" : (isEmAlertaLDL ? "#fef08a" : nodeStrokeDefault),
-          "stroke-width": (isEmAlertaLDL || isEmAlertaRest) ? "2.6" : "2",
+          stroke: isContra ? "#be123c" : (isLockedPurple ? "#581c87" : (isEmAlertaRest ? "#9a3412" : nodeStrokeDefault)),
+          "stroke-width": (isContra || isLockedPurple || isEmAlertaRest) ? "2.4" : "1.8",
           filter: "url(#amvShadow)"
         }));
 
         const label = createSvgEl("text", {
           x: amv.x,
-          y: amv.y + 4,
+          y: amv.y + 3.5,
           "text-anchor": "middle",
-          "font-size": "11.5",
+          "font-size": "9.5",
           "font-weight": "800",
           fill: "#ffffff",
-          style: "text-shadow: 0px 1px 1px rgba(0,0,0,0.65); pointer-events: none;"
+          class: "mono"
         });
-        label.textContent = amv.id;
+        label.textContent = formatId(amv.id);
         g.appendChild(label);
 
-        g.addEventListener("click", (e) => {
-          e.stopPropagation();
-          toggleAmv(amv.id);
-        });
+        const title = createSvgEl("title");
+        const statusText = isFixedBlue
+          ? "FIXO EM AZUL (Linha CCO MRS)"
+          : (isLockedPurple
+              ? "TRAVADO EM ROXO (Formação de Trem / Ocupação de Linha)"
+              : (isNormal ? "LINHA RETA (Verde)" : "DESVIO (Vermelho)"));
+        const descText = isNormal ? amv.straightDesc : amv.reverseDesc;
+        const contraText = isContra ? " | ALERTA: CHAVE CONTRA!" : "";
+        const ldlText = isEmAlertaLDL ? " | LDL ATIVA!" : "";
+        const restText = isEmAlertaRest ? " | RESTRIÇÃO OPERACIONAL!" : "";
+        title.textContent = `AMV ${formatId(amv.id)} — ${statusText}\n${descText}${contraText}${ldlText}${restText}\nClique ou toque para alternar`;
+        g.appendChild(title);
 
+        let lastTouchToggleTime = 0;
+        const handleAmvActivate = (evt) => {
+          if (evt && evt.type === "click" && Date.now() - lastTouchToggleTime < 450) {
+            return;
+          }
+          if (evt && evt.type === "touchend") {
+            lastTouchToggleTime = Date.now();
+            if (evt.cancelable) evt.preventDefault();
+          }
+          toggleAmv(amv.id);
+        };
+        g.addEventListener("touchend", handleAmvActivate, { passive: false });
+        g.addEventListener("click", handleAmvActivate);
         group.appendChild(g);
       });
     }
 
-    function updateLdlLiveBanner(ativas) {
+    function toggleAmv(id) {
+      const amv = getAmv(id);
+      if (!amv) return;
+
+      const roxaState = obterEstadoFormacoesRoxasAtivas();
+      if (!amv.fixedBlue && roxaState.lockedAmvsSet.has(amv.id)) {
+        selectedAmvId = amv.id;
+        updateAll();
+        exibirMensagemSistema(
+          `A chave seletora AMV ${formatId(amv.id)} está TRAVADA em roxo por uma formação confirmada em Ocupação de Linha. Remova ou edite a formação para liberar a chave.`
+        );
+        return;
+      }
+
+      if (amv.fixedBlue) {
+        selectedAmvId = amv.id;
+        updateAll();
+        exibirMensagemSistema(
+          `A chave seletora AMV ${formatId(amv.id)} permanece fixa em AZUL (interface da Linha CCO MRS) e não pode ser alternada para verde ou vermelho.`
+        );
+        return;
+      }
+
+      const proximoEstado = amv.state === "normal" ? "reverse" : "normal";
+      const sentidoDestino = extrairSentidoAmv(amv, proximoEstado);
+
+      if (amv.id === 3 || amv.id === 4 || amv.id === 5) {
+        selectedAmvId = amv.id;
+        updateAll();
+        abrirAbaModoAcionamentoAmv(amv, proximoEstado, sentidoDestino);
+        return;
+      }
+
+      selectedAmvId = amv.id;
+      updateAll();
+      abrirAbaResponsavelAmv(amv, proximoEstado, sentidoDestino);
+    }
+
+    function updateStatusBanner() {
+      const banner = document.getElementById("statusBanner");
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+
+      if (alertsCleared) {
+        banner.className = "bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm transition-colors";
+        dot.className = "w-3 h-3 rounded-full bg-emerald-500 inline-block";
+        text.innerHTML = `Alertas de chave contra dispensados. Clique sobre qualquer chave (1 a 31) para operar.`;
+        return;
+      }
+
+      const singleContra = getSingleRedCoupledPairs();
+      const tri = getTriangle345Status();
+      const s1012 = getAmv10And12Status();
+      const allMessages = [
+        ...singleContra.map(c =>
+          `Chaves ${formatId(c.crossover.amvA)} e ${formatId(c.crossover.amvB)}: AMV ${formatId(c.redAmv.id)} em desvio (vermelho) enquanto AMV ${formatId(c.greenAmv.id)} está em linha reta (verde)`
+        ),
+        ...tri.messages,
+        ...s1012.messages
+      ];
+
+      if (allMessages.length > 0) {
+        banner.className = "bg-rose-50 border-b border-rose-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm transition-colors";
+        dot.className = "w-3 h-3 rounded-full bg-rose-600 animate-ping inline-block";
+        text.innerHTML = `<strong class="text-rose-800">ALERTA DE CHAVE CONTRA:</strong> ${allMessages.join(" • ")}`;
+      } else {
+        banner.className = "bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm transition-colors";
+        dot.className = "w-3 h-3 rounded-full bg-emerald-500 inline-block";
+        const extraInfo = tri.activeLinks.length > 0 ? ` • <span class="text-blue-700 font-semibold">Ligação ativa: ${tri.activeLinks.join(", ")}</span>` : "";
+        text.innerHTML = `Intertravamento normal — nenhuma chave contra ativa no pátio.${extraInfo}`;
+      }
+    }
+
+    function updateLdlLiveBanner(ldlState) {
       const banner = document.getElementById("ldlLiveBanner");
       const content = document.getElementById("ldlLiveBannerContent");
       if (!banner || !content) return;
 
-      if (!Array.isArray(ativas) || ativas.length === 0) {
+      const ativas = (ldlState && ldlState.ativas) || [];
+      if (!ativas.length) {
         banner.classList.add("hidden");
         content.innerHTML = "";
-        if (isLayoutFullscreen) fitFullscreenToViewport();
         return;
       }
 
       banner.classList.remove("hidden");
       const itensHtml = ativas.map(ldl => {
-        const num = escapeHtml(ldl.num || "-");
-        const nome = escapeHtml(ldl.nome || "-");
-        const localExibido = escapeHtml(ldl.trechoFormatado || ldl.local || "-");
-        const horario = (ldl.horarioDe || ldl.horarioAte)
-          ? ` (${escapeHtml(ldl.horarioDe || "")} às ${escapeHtml(ldl.horarioAte || "")})`
-          : "";
-        return `<span class="inline-block mr-3"><strong class="text-red-700">LDL Nº ${num}</strong> — ${nome}${horario}: <strong class="underline">${localExibido}</strong></span>`;
-      }).join(" • ");
+        const prefixo = ldl.numeroLdl
+          ? `<strong>LDL ${ldl.numeroLdl}</strong>`
+          : `<strong>LDL ATIVA</strong>`;
+        const localTxt = ldl.trechoFormatado || ldl.local || "Trecho não especificado";
+        const motivoTxt = ldl.motivo ? ` — <em>${ldl.motivo}</em>` : "";
+        const respTxt = ldl.responsavel ? ` (Resp.: ${ldl.responsavel})` : "";
+        return `<span class="inline-block mr-3">• ${prefixo}: ${localTxt}${motivoTxt}${respTxt}</span>`;
+      }).join("");
 
-      content.innerHTML = itensHtml;
-      if (isLayoutFullscreen) fitFullscreenToViewport();
+      content.innerHTML = `<span class="font-extrabold uppercase tracking-wide text-red-700 mr-2">LDL em Aberto:</span>${itensHtml}`;
     }
 
-    function updateRestricaoLiveBanner(ativas) {
+    function updateRestricoesLiveBanner(restState) {
       const banner = document.getElementById("restricaoLiveBanner");
       const content = document.getElementById("restricaoLiveBannerContent");
       if (!banner || !content) return;
 
-      if (!Array.isArray(ativas) || ativas.length === 0) {
+      const ativas = (restState && restState.ativas) || [];
+      if (!ativas.length) {
         banner.classList.add("hidden");
         content.innerHTML = "";
-        if (isLayoutFullscreen) fitFullscreenToViewport();
         return;
       }
 
       banner.classList.remove("hidden");
       const itensHtml = ativas.map(rest => {
-        const sev = escapeHtml(rest.severidade || "Restrição");
-        const desc = escapeHtml(rest.descricao || "-");
+        const sev = rest.severidade ? `<strong>${escapeHtml(rest.severidade)}</strong>` : `<strong>RESTRIÇÃO</strong>`;
         const segsLista = Array.isArray(rest.segmentos) && rest.segmentos.length > 0
           ? rest.segmentos
           : (rest.segmento ? [rest.segmento] : []);
         const amvsLista = Array.isArray(rest.amvs) && rest.amvs.length > 0
           ? rest.amvs
           : (rest.amv ? [rest.amv] : []);
-        const locais = [];
-        if (segsLista.length > 0) {
-          locais.push(`Vias ${segsLista.map(s => escapeHtml(s)).join(", ")}`);
-        }
-        if (amvsLista.length > 0) {
-          locais.push(`AMVs ${amvsLista.map(a => escapeHtml(formatId(Number(a)))).join(", ")}`);
-        }
-        const localTexto = locais.length > 0 ? ` (${locais.join(" • ")})` : "";
-        return `<span class="inline-flex items-center gap-1.5 mr-3"><strong class="text-orange-700">RESTRIÇÃO — ${sev}${localTexto}:</strong> <strong class="underline">${desc}</strong><button type="button" onclick="removerRestricaoOperacional('${escapeHtml(rest.id)}')" title="Encerrar restrição" class="ml-1 px-1.5 py-0.5 rounded bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-extrabold">Encerrar</button></span>`;
-      }).join(" • ");
+        const partesLocal = [];
+        if (segsLista.length > 0) partesLocal.push(`Via(s) ${segsLista.map(s => escapeHtml(s)).join(", ")}`);
+        if (amvsLista.length > 0) partesLocal.push(`AMV(s) ${amvsLista.map(a => escapeHtml(formatId(Number(a)))).join(", ")}`);
+        const localStr = partesLocal.length > 0 ? ` [${partesLocal.join(" • ")}]` : "";
+        return `<span class="inline-block mr-3">• ${sev}${localStr}: ${escapeHtml(rest.descricao || "")}</span>`;
+      }).join("");
 
-      content.innerHTML = itensHtml;
-      if (isLayoutFullscreen) fitFullscreenToViewport();
-    }
-
-    function toggleAmv(id) {
-      const amv = getAmv(id);
-      if (!amv) return;
-      selectedAmvId = id;
-      if (!amv.fixedBlue) {
-        amv.state = amv.state === "normal" ? "reverse" : "normal";
-        registrarEventoHistorico("amvs", {
-          amvId: amv.id,
-          sentido: extrairSentidoAmv(amv, amv.state),
-          estado: amv.state
-        });
-      }
-      alertsCleared = false;
-      updateAll();
+      content.innerHTML = `<span class="font-extrabold uppercase tracking-wide text-orange-700 mr-2">Restrição Operacional:</span>${itensHtml}`;
     }
 
     function updateAll() {
@@ -3966,79 +4989,19 @@
       renderLdlAlertsLayer(ldlState);
       renderRestricoesAlertsLayer(restState);
       renderTrackTags(ldlState.segsSet, restState.segsSet, roxaState.segsSet);
-      renderAmvs(ldlState.amvsSet, restState.amvsSet);
-      updateLdlLiveBanner(ldlState.ativas);
-      updateRestricaoLiveBanner(restState.ativas);
+      renderAmvs(ldlState.amvsSet, restState.amvsSet, roxaState.lockedAmvsSet);
       updateStatusBanner();
+      updateLdlLiveBanner(ldlState);
+      updateRestricoesLiveBanner(restState);
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+      }
     }
 
     window.updateAll = updateAll;
 
-    function updateStatusBanner() {
-      const banner = document.getElementById("statusBanner");
-      const dot = document.getElementById("statusDot");
-      const text = document.getElementById("statusText");
-      const contraAlerts = getSingleRedCoupledPairs();
-      const triStatus = getTriangle345Status();
-      const s1012Status = getAmv10And12Status();
-      const current = getAmv(selectedAmvId);
-
-      const rawMessages = [
-        ...triStatus.messages,
-        ...s1012Status.messages,
-        ...contraAlerts.map(item => `AMV ${formatId(item.redAmv.id)} em desvio (vermelho) com AMV ${formatId(item.greenAmv.id)} em reta (verde)`)
-      ];
-      const allContraMessages = [...new Set(rawMessages)];
-
-      if (!alertsCleared && allContraMessages.length > 0) {
-        banner.className = "bg-rose-50 border-b border-rose-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm transition-colors";
-        dot.className = "w-3 h-3 rounded-full bg-rose-600 animate-ping inline-block shrink-0";
-
-        text.innerHTML = `<strong class="text-rose-800">ALERTA DE CHAVE CONTRA:</strong> ${allContraMessages.join(" • ")}.`;
-        if (isLayoutFullscreen) fitFullscreenToViewport();
-        return;
-      }
-
-      banner.className = "bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm transition-colors";
-
-      if (current && current.fixedBlue) {
-        dot.className = "w-3 h-3 rounded-full bg-blue-600 inline-block";
-        text.innerHTML = `<strong class="text-blue-700">AMVs 01 e 02 — Interface Linha CCO MRS:</strong> Chaves seletoras fixas em azul com ligação permanente estabelecida.`;
-        if (isLayoutFullscreen) fitFullscreenToViewport();
-        return;
-      }
-
-      const activeCrossovers = crossovers
-        .filter(cx => cx.id !== "3-5" && cx.id !== "4-5")
-        .filter(cx => {
-          const a = getAmv(cx.amvA);
-          const b = getAmv(cx.amvB);
-          return a && b && a.state === "reverse" && b.state === "reverse";
-        })
-        .map(cx => `AMV ${formatId(cx.amvA)} ↔ ${formatId(cx.amvB)}`);
-
-      const allActiveRoutes = [...triStatus.activeLinks, ...activeCrossovers];
-
-      if (!alertsCleared && allActiveRoutes.length > 0) {
-        const labels = allActiveRoutes.join(", ");
-        dot.className = "w-3 h-3 rounded-full bg-emerald-600 inline-block";
-        text.innerHTML = `<strong class="text-emerald-800">LIGAÇÃO EM DESVIO ATIVA:</strong> Par(es) ${labels} alinhado(s) em vermelho.`;
-        if (isLayoutFullscreen) fitFullscreenToViewport();
-        return;
-      }
-
-      if (current) {
-        const sentidoExato = extrairSentidoAmv(current, current.state);
-        dot.className = current.state === "normal"
-          ? "w-3 h-3 rounded-full bg-emerald-500 inline-block"
-          : "w-3 h-3 rounded-full bg-rose-500 inline-block";
-        text.innerHTML = `AMV <strong>${formatId(current.id)}</strong> acionado: <strong>${escapeHtml(sentidoExato)}</strong>.`;
-      }
-      if (isLayoutFullscreen) fitFullscreenToViewport();
-    }
-
-    function applyZoom(newZoom) {
-      currentZoom = Math.min(1.6, Math.max(0.45, newZoom));
+    function setZoom(newZoom) {
+      currentZoom = Math.max(0.45, Math.min(2.2, newZoom));
       const container = document.getElementById("svgContainer");
       container.style.width = `${Math.round(BASE_WIDTH * currentZoom)}px`;
       container.style.height = `${Math.round(BASE_HEIGHT * currentZoom)}px`;
@@ -4046,236 +5009,186 @@
     }
 
     function fitToScreen() {
-      applySvgAspectMode();
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+        return;
+      }
       const wrapper = document.getElementById("canvasWrapper");
-      const availableW = Math.max(300, wrapper.clientWidth - 32);
-      const idealScale = Math.min(1.0, Math.max(0.45, availableW / BASE_WIDTH));
-      applyZoom(idealScale);
+      const availW = wrapper.clientWidth - 32;
+      const availH = wrapper.clientHeight - 32;
+      const scale = Math.min(availW / BASE_WIDTH, availH / BASE_HEIGHT, 1.15);
+      setZoom(Math.max(0.5, Number(scale.toFixed(2))));
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      carregarRestricoesStorage();
-      carregarOcupacaoStorage();
-      carregarHistoricoStorage();
-
-      evaluateDuskAndTheme();
-      initGeolocationForDusk();
-      setInterval(evaluateDuskAndTheme, 60000);
-
-      renderBaseTracks();
-      updateAll();
-      fitToScreen();
-
-      document.getElementById("btnFullscreen").addEventListener("click", toggleLayoutFullscreen);
-      document.getElementById("btnExitFullscreen").addEventListener("click", exitLayoutFullscreen);
-      document.getElementById("btnFullscreenFit").addEventListener("click", fitFullscreenToViewport);
-      document.getElementById("btnThemeMode").addEventListener("click", cycleThemeMode);
-      document.getElementById("btnZoomIn").addEventListener("click", () => applyZoom(currentZoom + 0.1));
-      document.getElementById("btnZoomOut").addEventListener("click", () => applyZoom(currentZoom - 0.1));
-      document.getElementById("btnZoomReset").addEventListener("click", () => {
-        if (isLayoutFullscreen) {
-          fitFullscreenToViewport();
-        } else {
-          fitToScreen();
-        }
-      });
-
-      document.addEventListener("fullscreenchange", () => {
-        if (!isBrowserFullscreenActive() && isLayoutFullscreen) {
-          isLayoutFullscreen = false;
-          document.body.classList.remove("layout-fullscreen-active");
-          applySvgAspectMode();
-          updateFullscreenButtonUI();
-          fitToScreen();
-        } else if (isBrowserFullscreenActive()) {
-          isLayoutFullscreen = true;
-          document.body.classList.add("layout-fullscreen-active");
-          applySvgAspectMode();
-          updateFullscreenButtonUI();
-          fitFullscreenToViewport();
-        }
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          if (isLayoutFullscreen) {
-            exitLayoutFullscreen();
-          } else {
-            fecharTodasJanelasControlador();
-          }
-        }
-      });
-
-      window.addEventListener("resize", () => {
-        if (isLayoutFullscreen) {
-          fitFullscreenToViewport();
-        }
-      });
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+        return;
+      }
+      setZoom(currentZoom + 0.1);
     });
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+        return;
+      }
+      setZoom(currentZoom - 0.1);
+    });
+    document.getElementById("btnZoomReset").addEventListener("click", fitToScreen);
+    document.getElementById("btnFullscreen").addEventListener("click", toggleLayoutFullscreen);
+    document.getElementById("btnExitFullscreen").addEventListener("click", exitLayoutFullscreen);
+    document.getElementById("btnFullscreenFit").addEventListener("click", fitFullscreenToViewport);
+    document.getElementById("btnThemeMode").addEventListener("click", cycleThemeMode);
+
+    document.addEventListener("keydown", (evt) => {
+      if (evt.key === "Escape") {
+        const msgModal = document.getElementById("modalMensagemSistema");
+        if (msgModal && msgModal.classList.contains("active")) {
+          fecharModalMensagem();
+          return;
+        }
+        const algumaJanelaAberta = JANELAS_CONTROLADOR.some(id => {
+          const el = document.getElementById(id);
+          return el && el.classList.contains("active");
+        });
+        if (algumaJanelaAberta) {
+          fecharTodasJanelasControlador();
+          return;
+        }
+        if (isLayoutFullscreen || isBrowserFullscreenActive()) {
+          exitLayoutFullscreen();
+        }
+      }
+    });
+
+    function handleFullscreenChangeEvent() {
+      const browserFs = isBrowserFullscreenActive();
+      if (!browserFs && isLayoutFullscreen) {
+        isLayoutFullscreen = false;
+        document.body.classList.remove("layout-fullscreen-active");
+        applySvgAspectMode();
+        updateFullscreenButtonUI();
+        fitToScreen();
+      } else if (browserFs && !isLayoutFullscreen) {
+        isLayoutFullscreen = true;
+        document.body.classList.add("layout-fullscreen-active");
+        applySvgAspectMode();
+        updateFullscreenButtonUI();
+        fitFullscreenToViewport();
+      } else if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", handleFullscreenChangeEvent);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChangeEvent);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChangeEvent);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChangeEvent);
+
+    window.addEventListener("resize", () => {
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+      } else {
+        fitToScreen();
+      }
+    });
+
+    carregarHistoricoStorage();
+    carregarRestricoesStorage();
+    carregarOcupacaoStorage();
+    evaluateDuskAndTheme();
+    initGeolocationForDusk();
+    setInterval(evaluateDuskAndTheme, 60000);
+    updateFullscreenButtonUI();
+    updateAll();
+    setTimeout(fitToScreen, 60);
   </script>
 
-  <!-- Sincronização em Tempo Real com o Firestore (ativasVLI, controladoresVLI e configVLI/sistema) -->
+  <!-- ==================== INTEGRAÇÃO FIREBASE / CONTROLADOR ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyCRrXnA-sZh3x-1wcE4U1Njf_oEvsHqUjA",
-      authDomain: "ldl-tiplam-9f5fc.firebaseapp.com",
-      projectId: "ldl-tiplam-9f5fc",
-      storageBucket: "ldl-tiplam-9f5fc.firebasestorage.app",
-      messagingSenderId: "491461976085",
-      appId: "1:491461976085:web:878b4e1893372991dbee1c"
+      apiKey: "AIzaSyD-exemplo-vli-tiplam-123456789",
+      authDomain: "vli-tiplam-controle.firebaseapp.com",
+      projectId: "vli-tiplam-controle",
+      storageBucket: "vli-tiplam-controle.appspot.com",
+      messagingSenderId: "123456789012",
+      appId: "1:123456789012:web:abcdef123456"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    let controladoresCadastrados = [];
-    let controladorLogado = localStorage.getItem("vli_controlador_logado") === "true";
-    let dadosControladorLogado = localStorage.getItem("vli_dados_controlador")
-      ? JSON.parse(localStorage.getItem("vli_dados_controlador"))
-      : null;
+    const SENHA_MASTER_PADRAO = "2030";
+    const SENHA_MASTER_STORAGE_KEY = "vli_senha_master";
 
-    let senhaMasterAtual = "2030";
-    window.getSenhaMasterAtual = function() {
-      return senhaMasterAtual;
-    };
-    const configSistemaRef = doc(db, "configVLI", "sistema");
+    function getSenhaMaster() {
+      return localStorage.getItem(SENHA_MASTER_STORAGE_KEY) || SENHA_MASTER_PADRAO;
+    }
+    window.getSenhaMasterAtual = getSenhaMaster;
 
-    function obterDataLocalISO() {
-      const agora = new Date();
-      const ano = agora.getFullYear();
-      const mes = String(agora.getMonth() + 1).padStart(2, "0");
-      const dia = String(agora.getDate()).padStart(2, "0");
-      return `${ano}-${mes}-${dia}`;
+    const STORAGE_KEY_CONTROLADORES = "vli_controladores_cadastrados";
+    const STORAGE_KEY_LOGADO = "vli_controlador_logado";
+    const STORAGE_KEY_DADOS_CTRL = "vli_dados_controlador";
+
+    function getControladoresCadastrados() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CONTROLADORES);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
     }
 
-    function atualizarBotaoLoginTopo() {
-      const btn = document.getElementById("topoBtnLogin");
-      if (!btn) return;
-      if (controladorLogado) {
-        btn.innerText = "Sair";
-        btn.className = "px-3 py-1.5 rounded-lg bg-[#dc3545] hover:opacity-90 text-white text-xs sm:text-sm font-semibold shadow-sm transition";
+    function salvarControladoresCadastrados(lista) {
+      localStorage.setItem(STORAGE_KEY_CONTROLADORES, JSON.stringify(lista));
+    }
+
+    function isControladorLogado() {
+      return localStorage.getItem(STORAGE_KEY_LOGADO) === "true";
+    }
+
+    function getDadosControladorLogado() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DADOS_CTRL);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function atualizarInterfaceTopoControlador() {
+      const btnLogin = document.getElementById("topoBtnLogin");
+      if (!btnLogin) return;
+
+      if (isControladorLogado()) {
+        const dados = getDadosControladorLogado();
+        const primeiroNome = dados && dados.nome ? dados.nome.trim().split(/\s+/)[0] : "Controlador";
+        btnLogin.textContent = `Sair (${primeiroNome})`;
+        btnLogin.style.backgroundColor = "#dc3545";
+        btnLogin.style.color = "#ffffff";
       } else {
-        btn.innerText = "Login";
-        btn.className = "px-3 py-1.5 rounded-lg bg-[#6c757d] hover:opacity-90 text-white text-xs sm:text-sm font-semibold shadow-sm transition";
+        btnLogin.textContent = "Login";
+        btnLogin.style.backgroundColor = "#6c757d";
+        btnLogin.style.color = "#ffffff";
       }
     }
 
     window.acaoTopoLogin = function() {
-      if (controladorLogado) {
-        controladorLogado = false;
-        dadosControladorLogado = null;
-        localStorage.removeItem("vli_controlador_logado");
-        localStorage.removeItem("vli_dados_controlador");
-        atualizarBotaoLoginTopo();
-        exibirMensagemSistema("Você saiu do login com sucesso!");
+      if (isControladorLogado()) {
+        localStorage.removeItem(STORAGE_KEY_LOGADO);
+        localStorage.removeItem(STORAGE_KEY_DADOS_CTRL);
+        atualizarInterfaceTopoControlador();
+        exibirMensagemSistema("Você saiu da sessão de controlador.");
       } else {
         window.mostrarSecaoLogin();
-      }
-    };
-
-    window.executarCadastroControlador = async function() {
-      const nome = document.getElementById("ctrlNomeCadastro").value.trim();
-      const matricula = document.getElementById("ctrlMatriculaCadastro").value.trim();
-      const senha = document.getElementById("ctrlSenhaCadastro").value;
-      const msg = document.getElementById("mensagemCadastrarControlador");
-
-      if (!nome) {
-        msg.innerHTML = `<div class="ctrl-error-text">Preencha o Nome do controlador.</div>`;
-        return;
-      }
-
-      if (!/^\d+$/.test(matricula) || matricula.length < 6 || matricula.length > 8) {
-        msg.innerHTML = `<div class="ctrl-error-text">A Matrícula deve ter entre 6 e 8 dígitos numéricos.</div>`;
-        return;
-      }
-
-      if (senha !== senhaMasterAtual) {
-        msg.innerHTML = `<div class="ctrl-error-text">Senha master incorreta!</div>`;
-        return;
-      }
-
-      try {
-        const docRef = doc(db, "controladoresVLI", "ctrl_" + matricula);
-        await setDoc(docRef, {
-          nome: nome,
-          matricula: matricula,
-          dataCadastro: obterDataLocalISO()
-        });
-        msg.innerHTML = "";
-        exibirMensagemSistema("Cadastro salvo com sucesso!", () => {
-          window.fecharTodasJanelasControlador();
-        });
-      } catch (error) {
-        console.error("Erro ao salvar controlador:", error);
-        msg.innerHTML = `<div class="ctrl-error-text">Erro ao salvar o controlador no sistema.</div>`;
-      }
-    };
-
-    window.executarExclusaoControlador = async function() {
-      const matricula = document.getElementById("ctrlMatriculaExcluir").value.trim();
-      const senha = document.getElementById("ctrlSenhaExcluir").value;
-      const msg = document.getElementById("mensagemExcluirControlador");
-
-      if (!matricula) {
-        msg.innerHTML = `<div class="ctrl-error-text">Preencha a Matrícula.</div>`;
-        return;
-      }
-
-      if (senha !== senhaMasterAtual) {
-        msg.innerHTML = `<div class="ctrl-error-text">Senha master incorreta!</div>`;
-        return;
-      }
-
-      const encontrado = controladoresCadastrados.find(c => c.matricula === matricula);
-      if (!encontrado) {
-        msg.innerHTML = `<div class="ctrl-error-text">Controlador não encontrado com esta matrícula.</div>`;
-        return;
-      }
-
-      try {
-        await deleteDoc(doc(db, "controladoresVLI", encontrado.id));
-        msg.innerHTML = "";
-        exibirMensagemSistema("Controlador excluído com sucesso!", () => {
-          window.mostrarSecaoCadastrarControlador();
-        });
-      } catch (error) {
-        console.error("Erro ao excluir controlador:", error);
-        msg.innerHTML = `<div class="ctrl-error-text">Erro ao excluir controlador.</div>`;
-      }
-    };
-
-    window.executarAlterarSenha = async function() {
-      const senhaAntiga = document.getElementById("ctrlSenhaAntiga").value;
-      const senhaNova = document.getElementById("ctrlSenhaNova").value.trim();
-      const msg = document.getElementById("mensagemAlterarSenha");
-
-      if (senhaAntiga !== senhaMasterAtual) {
-        msg.innerHTML = `<div class="ctrl-error-text">Senha anterior incorreta!</div>`;
-        return;
-      }
-
-      if (!senhaNova) {
-        msg.innerHTML = `<div class="ctrl-error-text">Digite a nova senha válida.</div>`;
-        return;
-      }
-
-      try {
-        await setDoc(configSistemaRef, {
-          senhaMaster: senhaNova,
-          atualizadaEm: obterDataLocalISO()
-        }, { merge: true });
-
-        senhaMasterAtual = senhaNova;
-        msg.innerHTML = "";
-        exibirMensagemSistema("Senha alterada com sucesso para todos os dispositivos!", () => {
-          window.mostrarSecaoCadastrarControlador();
-        });
-      } catch (error) {
-        console.error("Erro ao salvar nova senha master no Firestore:", error);
-        msg.innerHTML = `<div class="ctrl-error-text">Erro ao salvar a nova senha no sistema. Verifique as permissões do banco.</div>`;
       }
     };
 
@@ -4284,84 +5197,138 @@
       const senha = document.getElementById("ctrlSenhaLogin").value;
       const msg = document.getElementById("mensagemLoginControlador");
 
-      if (!/^\d+$/.test(matricula) || matricula.length < 6 || matricula.length > 8) {
-        msg.innerHTML = `<div class="ctrl-error-text">A Matrícula deve ter entre 6 e 8 dígitos numéricos.</div>`;
+      if (!matricula || !senha) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha Matrícula e Senha!</div>`;
         return;
       }
 
-      const ultimos4 = matricula.slice(-4);
-      const encontrado = controladoresCadastrados.find(c => c.matricula === matricula);
+      const lista = getControladoresCadastrados();
+      const encontrado = lista.find(c => c.matricula === matricula && c.senha === senha);
 
       if (!encontrado) {
-        msg.innerHTML = `<div class="ctrl-error-text">Controlador não encontrado com esta matrícula. Faça o cadastro primeiro.</div>`;
+        msg.innerHTML = `<div class="ctrl-error-text">Matrícula ou senha inválida!</div>`;
         return;
       }
 
-      if (senha !== ultimos4) {
-        msg.innerHTML = `<div class="ctrl-error-text">Senha incorreta!</div>`;
-        return;
-      }
+      localStorage.setItem(STORAGE_KEY_LOGADO, "true");
+      localStorage.setItem(STORAGE_KEY_DADOS_CTRL, JSON.stringify({
+        nome: encontrado.nome,
+        matricula: encontrado.matricula
+      }));
 
-      msg.innerHTML = "";
-      controladorLogado = true;
-      dadosControladorLogado = encontrado;
-
-      localStorage.setItem("vli_controlador_logado", "true");
-      localStorage.setItem("vli_dados_controlador", JSON.stringify(encontrado));
-
-      atualizarBotaoLoginTopo();
-      exibirMensagemSistema("Login realizado com sucesso! Acesso total concedido.", () => {
-        window.fecharTodasJanelasControlador();
-      });
+      atualizarInterfaceTopoControlador();
+      fecharTodasJanelasControlador();
     };
 
-    window.addEventListener("DOMContentLoaded", () => {
-      atualizarBotaoLoginTopo();
-    });
+    window.executarCadastroControlador = function() {
+      const nome = document.getElementById("ctrlNomeCadastro").value.trim();
+      const matricula = document.getElementById("ctrlMatriculaCadastro").value.trim();
+      const senha = document.getElementById("ctrlSenhaCadastro").value;
+      const msg = document.getElementById("mensagemCadastrarControlador");
 
-    onSnapshot(
-      configSistemaRef,
-      (docSnap) => {
-        if (docSnap.exists() && typeof docSnap.data().senhaMaster === "string" && docSnap.data().senhaMaster.trim() !== "") {
-          senhaMasterAtual = docSnap.data().senhaMaster.trim();
-        } else {
-          senhaMasterAtual = "2030";
-        }
-      },
-      (error) => {
-        console.error("Erro ao sincronizar senha master no Firestore:", error);
+      if (!nome || !matricula || !senha) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha Nome, Matrícula e Senha!</div>`;
+        return;
       }
-    );
 
-    onSnapshot(
-      collection(db, "controladoresVLI"),
-      (snapshot) => {
-        controladoresCadastrados = [];
-        snapshot.forEach((docSnap) => {
-          controladoresCadastrados.push({ id: docSnap.id, ...docSnap.data() });
+      const lista = getControladoresCadastrados();
+      if (lista.some(c => c.matricula === matricula)) {
+        msg.innerHTML = `<div class="ctrl-error-text">Já existe um controlador cadastrado com essa matrícula!</div>`;
+        return;
+      }
+
+      lista.push({ nome, matricula, senha });
+      salvarControladoresCadastrados(lista);
+
+      localStorage.setItem(STORAGE_KEY_LOGADO, "true");
+      localStorage.setItem(STORAGE_KEY_DADOS_CTRL, JSON.stringify({ nome, matricula }));
+
+      atualizarInterfaceTopoControlador();
+      msg.innerHTML = `<div class="ctrl-ok-text">Controlador cadastrado com sucesso!</div>`;
+      document.getElementById("ctrlNomeCadastro").value = "";
+      document.getElementById("ctrlMatriculaCadastro").value = "";
+      document.getElementById("ctrlSenhaCadastro").value = "";
+    };
+
+    window.executarExclusaoControlador = function() {
+      const matricula = document.getElementById("ctrlMatriculaExcluir").value.trim();
+      const senhaMaster = document.getElementById("ctrlSenhaExcluir").value;
+      const msg = document.getElementById("mensagemExcluirControlador");
+
+      if (!matricula || !senhaMaster) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha a Matrícula e a Senha Master!</div>`;
+        return;
+      }
+
+      if (senhaMaster !== getSenhaMaster()) {
+        msg.innerHTML = `<div class="ctrl-error-text">Senha Master incorreta!</div>`;
+        return;
+      }
+
+      const lista = getControladoresCadastrados();
+      const novaLista = lista.filter(c => c.matricula !== matricula);
+
+      if (novaLista.length === lista.length) {
+        msg.innerHTML = `<div class="ctrl-error-text">Nenhuma matrícula encontrada para excluir!</div>`;
+        return;
+      }
+
+      salvarControladoresCadastrados(novaLista);
+
+      const dadosLogado = getDadosControladorLogado();
+      if (dadosLogado && dadosLogado.matricula === matricula) {
+        localStorage.removeItem(STORAGE_KEY_LOGADO);
+        localStorage.removeItem(STORAGE_KEY_DADOS_CTRL);
+        atualizarInterfaceTopoControlador();
+      }
+
+      msg.innerHTML = `<div class="ctrl-ok-text">Controlador excluído com sucesso!</div>`;
+      document.getElementById("ctrlMatriculaExcluir").value = "";
+      document.getElementById("ctrlSenhaExcluir").value = "";
+    };
+
+    window.executarAlterarSenha = function() {
+      const senhaAntiga = document.getElementById("ctrlSenhaAntiga").value;
+      const senhaNova = document.getElementById("ctrlSenhaNova").value;
+      const msg = document.getElementById("mensagemAlterarSenha");
+
+      if (!senhaAntiga || !senhaNova) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha a senha anterior e a nova senha!</div>`;
+        return;
+      }
+
+      if (senhaAntiga !== getSenhaMaster()) {
+        msg.innerHTML = `<div class="ctrl-error-text">Senha anterior incorreta!</div>`;
+        return;
+      }
+
+      localStorage.setItem(SENHA_MASTER_STORAGE_KEY, senhaNova);
+      msg.innerHTML = `<div class="ctrl-ok-text">Senha alterada com sucesso!</div>`;
+      document.getElementById("ctrlSenhaAntiga").value = "";
+      document.getElementById("ctrlSenhaNova").value = "";
+    };
+
+    function iniciarListenerLdlsTempoReal() {
+      try {
+        onSnapshot(collection(db, "ativasVLI"), (snapshot) => {
+          const lista = [];
+          snapshot.forEach((docSnap) => {
+            lista.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          window.ldlAtivasDados = lista;
+          if (typeof window.updateAll === "function") {
+            window.updateAll();
+          }
+        }, (err) => {
+          console.warn("Aviso ao escutar LDLs em tempo real:", err);
         });
-      },
-      (error) => {
-        console.error("Erro ao sincronizar controladores no Firestore:", error);
+      } catch (err) {
+        console.warn("Firestore não inicializado para LDLs:", err);
       }
-    );
+    }
 
-    onSnapshot(
-      collection(db, "ativasVLI"),
-      (snapshot) => {
-        const ativas = [];
-        snapshot.forEach((docSnap) => {
-          ativas.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        window.ldlAtivasDados = ativas;
-        if (typeof window.updateAll === "function") {
-          window.updateAll();
-        }
-      },
-      (error) => {
-        console.error("Erro ao sincronizar LDLs ativas em tempo real no Layout TIPLAM:", error);
-      }
-    );
+    atualizarInterfaceTopoControlador();
+    iniciarListenerLdlsTempoReal();
   </script>
 </body>
 </html>
