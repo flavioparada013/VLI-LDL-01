@@ -1178,6 +1178,43 @@
             </div>
           </div>
 
+          <!-- Campo Observação — Locomotiva -->
+          <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+            <label for="ocupLocoObservacaoInput" class="op-label">Observação</label>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                id="ocupLocoObservacaoInput"
+                class="ctrl-input"
+                style="margin-bottom: 0; flex: 1;"
+                placeholder="Clique aqui para escrever uma observação da locomotiva..."
+                onfocus="aoFocarObservacaoLocomotiva()"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); confirmarObservacaoLocomotiva(); }"
+              >
+              <button
+                type="button"
+                id="btnConfirmarObsLoco"
+                onclick="confirmarObservacaoLocomotiva()"
+                class="px-3.5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 transition"
+              >
+                ✓ Confirmar Observação
+              </button>
+            </div>
+            <div id="ocupLocoObservacaoConfirmadaBox" class="hidden mt-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-300 dark:border-emerald-700 text-xs">
+              <div class="min-w-0 text-emerald-950 dark:text-emerald-100">
+                <span class="font-extrabold">Observação confirmada:</span>
+                <span id="ocupLocoObservacaoConfirmadaTexto" class="font-semibold break-words"></span>
+              </div>
+              <button
+                type="button"
+                onclick="limparObservacaoLocomotivaConfirmada()"
+                class="text-rose-600 dark:text-rose-400 hover:underline font-bold shrink-0"
+              >
+                Limpar
+              </button>
+            </div>
+          </div>
+
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -1276,6 +1313,43 @@
                 placeholder="Digite o nome do responsável..."
               >
             </div>
+          </div>
+        </div>
+
+        <!-- Campo Observação — Vagão -->
+        <div id="ocupVagaoObservacaoContainer" class="hidden mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+          <label for="ocupVagaoObservacaoInput" class="op-label">Observação</label>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              id="ocupVagaoObservacaoInput"
+              class="ctrl-input"
+              style="margin-bottom: 0; flex: 1;"
+              placeholder="Clique aqui para escrever uma observação do vagão..."
+              onfocus="aoFocarObservacaoVagao()"
+              onkeydown="if (event.key === 'Enter') { event.preventDefault(); confirmarObservacaoVagao(); }"
+            >
+            <button
+              type="button"
+              id="btnConfirmarObsVagao"
+              onclick="confirmarObservacaoVagao()"
+              class="px-3.5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 transition"
+            >
+              ✓ Confirmar Observação
+            </button>
+          </div>
+          <div id="ocupVagaoObservacaoConfirmadaBox" class="hidden mt-2 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-300 dark:border-emerald-700 text-xs">
+            <div class="min-w-0 text-emerald-950 dark:text-emerald-100">
+              <span class="font-extrabold">Observação confirmada:</span>
+              <span id="ocupVagaoObservacaoConfirmadaTexto" class="font-semibold break-words"></span>
+            </div>
+            <button
+              type="button"
+              onclick="limparObservacaoVagaoConfirmada()"
+              class="text-rose-600 dark:text-rose-400 hover:underline font-bold shrink-0"
+            >
+              Limpar
+            </button>
           </div>
         </div>
 
@@ -1410,11 +1484,7 @@
   <!-- Barra de Seleção de Linhas diretamente no Layout TIPLAM -->
   <div id="barraSelecaoLinhasLayout" class="bg-purple-950 text-white border-b-2 border-purple-400 px-4 py-2.5 shadow-md">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-        <span class="px-2.5 py-1 rounded-md bg-purple-700/80 border border-purple-400/50 text-xs font-extrabold tracking-wide">
-          🚂 Modo Seleção de Ocupação: Clique diretamente nas linhas/trilhos ou etiquetas para marcar/desmarcar (apenas os trechos serão ocupados)
-        </span>
-      </div>
+      <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1"></div>
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
@@ -1976,6 +2046,36 @@
       return seguro.replace(regex, `<mark class="busca-destaque">$1</mark>`);
     }
 
+    // Extrai o número da locomotiva (ex.: "#4021" ou "Locomotiva AC44 #4021") para busca confiável no histórico
+    function extrairNumeroLocomotivaRegistro(item) {
+      if (!item) return "";
+      if (item.locoNumero) return String(item.locoNumero).trim();
+      const fonte = `${item.unidade || ""} ${item.detalhe || ""}`;
+      const matchHash = fonte.match(/#\s*([A-Za-z0-9-]+)/);
+      if (matchHash && matchHash[1]) return matchHash[1].trim();
+      const matchLoco = fonte.match(/\b(?:locomotiva|loco)\s+(?:[A-Za-z0-9]+\s+)?#?\s*([0-9]{2,8})\b/i);
+      return matchLoco && matchLoco[1] ? matchLoco[1].trim() : "";
+    }
+
+    // Realça tanto o termo exato digitado quanto o número da locomotiva quando o usuário busca por ele
+    function realcarLocomotivaNoHistorico(textoSimples, termoBusca, numeroLoco) {
+      let resultado = realcarTermoBusca(textoSimples, termoBusca);
+      const termoLimpo = (termoBusca || "").trim();
+      const numLimpo = (numeroLoco || "").trim();
+      if (!termoLimpo || !numLimpo) return resultado;
+
+      const termoNormalizado = termoLimpo.replace(/^#+\s*/, "").replace(/^(?:locomotiva|loco)\s+/i, "").trim().toLowerCase();
+      if (termoNormalizado && numLimpo.toLowerCase() === termoNormalizado) {
+        const numEscapado = escapeRegex(escapeHtml(numLimpo));
+        const regexNum = new RegExp(`(#?)(${numEscapado})(?![^<]*>)`, "gi");
+        resultado = resultado.replace(regexNum, (_, prefixo, corpo) => {
+          if (corpo.includes('class="busca-destaque"')) return `${prefixo}${corpo}`;
+          return `${prefixo}<mark class="busca-destaque">${corpo}</mark>`;
+        });
+      }
+      return resultado;
+    }
+
     window.mostrarSecaoHistorico = function() {
       fecharTodasJanelasControlador();
       carregarHistoricoStorage();
@@ -2040,6 +2140,10 @@
 
       const termo = (inputBusca ? inputBusca.value : "").trim();
       const termoLower = termo.toLowerCase();
+      const termoSemPrefixoLoco = termoLower
+        .replace(/^(?:locomotiva|loco)\s+/i, "")
+        .replace(/^#+\s*/, "")
+        .trim();
 
       const daData = historicoRegistros.filter(
         r => r.categoria === historicoCategoriaAtiva && r.data === historicoDataEscolhida
@@ -2051,6 +2155,17 @@
             const amvNum = formatId(Number(item.amvId || 0));
             const sentido = item.sentido || "";
             const fraseAmv = `AMV ${amvNum} ${sentido}`;
+            const numLoco = extrairNumeroLocomotivaRegistro(item).toLowerCase();
+            const matchNumeroLoco = Boolean(
+              numLoco &&
+              (
+                numLoco === termoLower ||
+                numLoco === termoSemPrefixoLoco ||
+                `#${numLoco}` === termoLower ||
+                `locomotiva ${numLoco}` === termoLower ||
+                `loco ${numLoco}` === termoLower
+              )
+            );
             const combinado = [
               fraseAmv,
               amvNum,
@@ -2067,9 +2182,10 @@
               item.validade || "",
               item.linha || "",
               item.unidade || "",
-              item.detalhe || ""
+              item.detalhe || "",
+              numLoco
             ].join(" ").toLowerCase();
-            return combinado.includes(termoLower);
+            return matchNumeroLoco || combinado.includes(termoLower) || (termoSemPrefixoLoco.length >= 2 && combinado.includes(termoSemPrefixoLoco));
           });
 
       if (contadorEl) {
@@ -2172,6 +2288,7 @@
         listaEl.innerHTML = filtrados.map(item => {
           const linha = item.linha || "";
           const detalhe = item.detalhe || item.unidade || "";
+          const numLoco = extrairNumeroLocomotivaRegistro(item);
           const responsavelNome = item.responsavel || "Não informado";
           const ctrlNome = item.controladorNome || "Não informado";
           const ctrlMat = item.controladorMatricula || "---";
@@ -2189,12 +2306,12 @@
                 </span>
               </div>
               <div class="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
-                ${realcarTermoBusca(detalhe, termo)}
+                ${realcarLocomotivaNoHistorico(detalhe, termo, numLoco)}
               </div>
               <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-200/80 dark:border-slate-700/80">
                 <span class="kw-responsavel text-xs">
                   <span>👷</span>
-                  <span>Responsável: ${realcarTermoBusca(responsavelNome, termo)}</span>
+                  <span>Responsável: ${realcarLocomotivaNoHistorico(responsavelNome, termo, numLoco)}</span>
                 </span>
                 <span class="kw-controlador text-xs">
                   <span>👤</span>
@@ -2518,10 +2635,10 @@
       "E2-A": {
         paths: [
           "M 576 205 L 530 282 L 493 282",
-          "M 184 315 L 184 328 L 230 282 L 493 282"
+          "M 184 328 L 222 282 L 493 282"
         ]
       },
-      "E2-B": { paths: ["M 184 315 L 184 462"] },
+      "E2-B": { paths: ["M 184 328 L 184 462"] },
       "D-A":  { paths: ["M 288 152 L 255 119 L 140 119 L 122 119"] }
     };
 
@@ -3192,6 +3309,8 @@
 
     let rascunhoLinhas = [];
     let rascunhoUnidades = [];
+    let observacaoLocoConfirmada = "";
+    let observacaoVagaoConfirmada = "";
     let ocupRenderRafId = null;
 
     let modoSelecaoLinhasNoLayout = false;
@@ -3556,7 +3675,7 @@
 
       if (rascunhoLinhas.length === 0) {
         if (sentidoBox) {
-          sentidoBox.innerHTML = `<span class="text-slate-500 dark:text-slate-400">Clique em <strong>+ Adicionar Linha</strong> para abrir o Layout e clicar nos trechos das linhas (a 1ª define cabeça/sentido).</span>`;
+          sentidoBox.innerHTML = "";
         }
         if (listaLinhasEl) listaLinhasEl.innerHTML = "";
         return;
@@ -3665,11 +3784,58 @@
       if (chkEst) chkEst.checked = false;
       if (inputResp) inputResp.value = "";
 
+      observacaoLocoConfirmada = "";
+      const inputObsLoco = document.getElementById("ocupLocoObservacaoInput");
+      if (inputObsLoco) inputObsLoco.value = "";
+      atualizarExibicaoObservacaoLocomotiva();
+
       document.getElementById("ocupLocoResponsavelBox").classList.add("hidden");
       document.getElementById("ocupLocoAvariaBox").classList.add("hidden");
       document.getElementById("ocupLocoDetalhesContainer").classList.add("hidden");
       document.getElementById("ocupLocoOpcoesExtras").classList.add("hidden");
     }
+
+    function atualizarExibicaoObservacaoLocomotiva() {
+      const box = document.getElementById("ocupLocoObservacaoConfirmadaBox");
+      const txt = document.getElementById("ocupLocoObservacaoConfirmadaTexto");
+      if (!box || !txt) return;
+      if (observacaoLocoConfirmada) {
+        txt.textContent = observacaoLocoConfirmada;
+        box.classList.remove("hidden");
+      } else {
+        txt.textContent = "";
+        box.classList.add("hidden");
+      }
+    }
+
+    window.aoFocarObservacaoLocomotiva = function() {
+      const inputObs = document.getElementById("ocupLocoObservacaoInput");
+      if (inputObs && !inputObs.value && observacaoLocoConfirmada) {
+        inputObs.value = observacaoLocoConfirmada;
+      }
+    };
+
+    window.confirmarObservacaoLocomotiva = function() {
+      const inputObs = document.getElementById("ocupLocoObservacaoInput");
+      const texto = (inputObs ? inputObs.value : "").trim();
+      if (!texto) {
+        observacaoLocoConfirmada = "";
+        atualizarExibicaoObservacaoLocomotiva();
+        setMensagemOcupacao(`<div class="ctrl-error-text">Escreva uma observação da locomotiva antes de confirmar.</div>`);
+        if (inputObs) inputObs.focus();
+        return;
+      }
+      observacaoLocoConfirmada = texto;
+      setMensagemOcupacao("");
+      atualizarExibicaoObservacaoLocomotiva();
+    };
+
+    window.limparObservacaoLocomotivaConfirmada = function() {
+      observacaoLocoConfirmada = "";
+      const inputObs = document.getElementById("ocupLocoObservacaoInput");
+      if (inputObs) inputObs.value = "";
+      atualizarExibicaoObservacaoLocomotiva();
+    };
 
     window.adicionarLocomotivaFormacao = function() {
       const modelo = (document.getElementById("ocupLocoModeloSelect").value || "").trim();
@@ -3683,6 +3849,9 @@
       const estacionado = Boolean(chkEst && chkEst.checked);
       const respInput = document.getElementById("ocupLocoResponsavelInput");
       const responsavel = estacionado && respInput ? respInput.value.trim() : "";
+      const obsInput = document.getElementById("ocupLocoObservacaoInput");
+      const obsDigitada = (obsInput ? obsInput.value : "").trim();
+      const observacaoFinal = observacaoLocoConfirmada || obsDigitada;
 
       if (!modelo) {
         setMensagemOcupacao(`<div class="ctrl-error-text">Escolha o modelo da locomotiva.</div>`);
@@ -3712,6 +3881,7 @@
         avaria: avariaDescricao,
         estacionado,
         responsavel,
+        observacao: observacaoFinal,
         quantidade: 1
       });
 
@@ -3755,17 +3925,20 @@
       const cargaBox = document.getElementById("ocupVagaoCargaBox");
       const estadoExternoBox = document.getElementById("ocupVagaoEstadoExternoBox");
       const acoesBox = document.getElementById("ocupVagaoAcoesBox");
+      const obsContainer = document.getElementById("ocupVagaoObservacaoContainer");
 
       if (!tipo) {
         if (qtdBox) qtdBox.classList.add("hidden");
         if (cargaBox) cargaBox.classList.add("hidden");
         if (estadoExternoBox) estadoExternoBox.classList.add("hidden");
         if (acoesBox) acoesBox.classList.add("hidden");
+        if (obsContainer) obsContainer.classList.add("hidden");
         return;
       }
 
       if (qtdBox) qtdBox.classList.remove("hidden");
       if (acoesBox) acoesBox.classList.remove("hidden");
+      if (obsContainer) obsContainer.classList.remove("hidden");
 
       if (tipo === "HFE" || tipo === "HPE") {
         if (cargaBox) cargaBox.classList.remove("hidden");
@@ -3778,6 +3951,48 @@
       aoAlterarEstacionadoVagao();
     };
 
+    function atualizarExibicaoObservacaoVagao() {
+      const box = document.getElementById("ocupVagaoObservacaoConfirmadaBox");
+      const txt = document.getElementById("ocupVagaoObservacaoConfirmadaTexto");
+      if (!box || !txt) return;
+      if (observacaoVagaoConfirmada) {
+        txt.textContent = observacaoVagaoConfirmada;
+        box.classList.remove("hidden");
+      } else {
+        txt.textContent = "";
+        box.classList.add("hidden");
+      }
+    }
+
+    window.aoFocarObservacaoVagao = function() {
+      const inputObs = document.getElementById("ocupVagaoObservacaoInput");
+      if (inputObs && !inputObs.value && observacaoVagaoConfirmada) {
+        inputObs.value = observacaoVagaoConfirmada;
+      }
+    };
+
+    window.confirmarObservacaoVagao = function() {
+      const inputObs = document.getElementById("ocupVagaoObservacaoInput");
+      const texto = (inputObs ? inputObs.value : "").trim();
+      if (!texto) {
+        observacaoVagaoConfirmada = "";
+        atualizarExibicaoObservacaoVagao();
+        setMensagemOcupacao(`<div class="ctrl-error-text">Escreva uma observação do vagão antes de confirmar.</div>`);
+        if (inputObs) inputObs.focus();
+        return;
+      }
+      observacaoVagaoConfirmada = texto;
+      setMensagemOcupacao("");
+      atualizarExibicaoObservacaoVagao();
+    };
+
+    window.limparObservacaoVagaoConfirmada = function() {
+      observacaoVagaoConfirmada = "";
+      const inputObs = document.getElementById("ocupVagaoObservacaoInput");
+      if (inputObs) inputObs.value = "";
+      atualizarExibicaoObservacaoVagao();
+    };
+
     function resetarCampoVagaoAtual() {
       document.getElementById("ocupVagaoTipoSelect").value = "";
       document.getElementById("ocupVagaoCargaSelect").value = "Vazio";
@@ -3786,12 +4001,17 @@
       document.getElementById("ocupVagaoEstacionadoCheckbox").checked = false;
       document.getElementById("ocupVagaoResponsavelInput").value = "";
       document.getElementById("ocupVagaoQuantidadeInput").value = "1";
+      observacaoVagaoConfirmada = "";
+      const inputObsVagao = document.getElementById("ocupVagaoObservacaoInput");
+      if (inputObsVagao) inputObsVagao.value = "";
+      atualizarExibicaoObservacaoVagao();
       document.getElementById("ocupVagaoResponsavelBox").classList.add("hidden");
       document.getElementById("ocupVagaoAvariaBox").classList.add("hidden");
       document.getElementById("ocupVagaoQuantidadeBox").classList.add("hidden");
       document.getElementById("ocupVagaoCargaBox").classList.add("hidden");
       document.getElementById("ocupVagaoEstadoExternoBox").classList.add("hidden");
       document.getElementById("ocupVagaoAcoesBox").classList.add("hidden");
+      document.getElementById("ocupVagaoObservacaoContainer").classList.add("hidden");
     }
 
     window.adicionarVagaoFormacao = function() {
@@ -3804,6 +4024,9 @@
       const estacionado = Boolean(chkEst && chkEst.checked);
       const respInput = document.getElementById("ocupVagaoResponsavelInput");
       const responsavel = estacionado && respInput ? respInput.value.trim() : "";
+      const obsInput = document.getElementById("ocupVagaoObservacaoInput");
+      const obsDigitada = (obsInput ? obsInput.value : "").trim();
+      const observacaoFinal = observacaoVagaoConfirmada || obsDigitada;
 
       if (!tipo) {
         setMensagemOcupacao(`<div class="ctrl-error-text">Escolha o tipo de vagão.</div>`);
@@ -3838,6 +4061,7 @@
         avaria: avariaDescricao,
         estacionado,
         responsavel,
+        observacao: observacaoFinal,
         quantidade: qtdNum
       });
 
@@ -3853,6 +4077,7 @@
       if (u.estacionado) {
         partes.push(u.responsavel ? `Estacionado (Resp.: ${u.responsavel})` : "Estacionado");
       }
+      if (u.observacao) partes.push(`Obs.: ${u.observacao}`);
       const sufixo = partes.length > 0 ? ` (${partes.join(" • ")})` : "";
       return `${u.quantidade}x ${u.model}${sufixo}`;
     }
@@ -3882,7 +4107,8 @@
             if (u.kind === "loco") {
               const avariaPart = u.avaria ? ` • Avaria: ${u.avaria}` : "";
               const estPart = u.estacionado ? ` • Estacionado (Resp.: ${u.responsavel || "Não informado"})` : "";
-              const desc = `${u.model} #${u.numero} (${u.orientacao} • ${u.estado} • ${u.condicao}${avariaPart}${estPart})`;
+              const obsPart = u.observacao ? ` • Obs.: ${u.observacao}` : "";
+              const desc = `${u.model} #${u.numero} (${u.orientacao} • ${u.estado} • ${u.condicao}${avariaPart}${estPart}${obsPart})`;
               return `
                 <button type="button" title="Clique para remover ${escapeHtml(desc)}" onclick="removerUnidadeRascunho(${idx})" class="op-unit-badge op-unit-loco">
                   <span>🚆</span>
@@ -3915,13 +4141,15 @@
               if (u.kind === "loco") {
                 const avariaInfo = u.avaria ? ` • Avaria: ${u.avaria}` : "";
                 const estInfo = u.estacionado ? ` • Estacionado (Resp.: ${u.responsavel || "Não informado"})` : "";
-                return `Loc ${u.model} #${u.numero} [${u.orientacao}/${u.estado}/${u.condicao}${avariaInfo}${estInfo}]`;
+                const obsInfo = u.observacao ? ` • Obs.: ${u.observacao}` : "";
+                return `Loc ${u.model} #${u.numero} [${u.orientacao}/${u.estado}/${u.condicao}${avariaInfo}${estInfo}${obsInfo}]`;
               }
               const extra = [
                 u.carga,
                 u.condicao,
                 u.avaria ? `Avaria: ${u.avaria}` : "",
-                u.estacionado ? `Estacionado (Resp.: ${u.responsavel || "Não informado"})` : ""
+                u.estacionado ? `Estacionado (Resp.: ${u.responsavel || "Não informado"})` : "",
+                u.observacao ? `Obs.: ${u.observacao}` : ""
               ].filter(Boolean).join("/");
               return `${u.quantidade}x ${u.model}${extra ? ` [${extra}]` : ""}`;
             }).join(" • ");
@@ -3953,6 +4181,8 @@
     function resetarCamposRascunhoOcupacao() {
       rascunhoLinhas = [];
       rascunhoUnidades = [];
+      observacaoLocoConfirmada = "";
+      observacaoVagaoConfirmada = "";
       prepararNovoCampoLocomotiva();
       resetarCampoVagaoAtual();
     }
@@ -4051,14 +4281,22 @@
         .filter(u => u.estacionado)
         .map(u => {
           const idUnidade = u.kind === "loco" ? `${u.model} #${u.numero}` : `${u.quantidade}x ${u.model}`;
-          return `${idUnidade} Estacionado (Resp.: ${u.responsavel || "Não informado"})`;
+          const obsPart = u.observacao ? ` • Obs.: ${u.observacao}` : "";
+          return `${idUnidade} Estacionado (Resp.: ${u.responsavel || "Não informado"})${obsPart}`;
+        });
+      const observacoesResumo = unidadesCopia
+        .filter(u => u.observacao)
+        .map(u => {
+          const idUnidade = u.kind === "loco" ? `${u.model} #${u.numero}` : `${u.quantidade}x ${u.model}`;
+          return `${idUnidade} [Obs.: ${u.observacao}]`;
         });
       const estacionadoHistStr = estacionadosResumo.length > 0 ? ` • ${estacionadosResumo.join("; ")}` : "";
+      const obsHistStr = observacoesResumo.length > 0 ? ` • Obs.: ${observacoesResumo.join("; ")}` : "";
       const linhasExibStr = linhasCopia.map(obterNomeExibicaoLinha).join(" → ");
 
       registrarEventoHistorico("ocupacao", {
         linha: linhasExibStr,
-        detalhe: `Formação (Cabeça ${obterNomeExibicaoLinha(linhasCopia[0])}): ${stats.locos} loco • ${stats.wagons} vagões • ${stats.metros.toFixed(2).replace(".", ",")} m${estacionadoHistStr}`
+        detalhe: `Formação (Cabeça ${obterNomeExibicaoLinha(linhasCopia[0])}): ${stats.locos} loco • ${stats.wagons} vagões • ${stats.metros.toFixed(2).replace(".", ",")} m${estacionadoHistStr}${obsHistStr}`
       });
 
       unidadesCopia
@@ -4067,11 +4305,13 @@
           const idUnidade = u.kind === "loco" ? `Locomotiva ${u.model} #${u.numero}` : `${u.quantidade}x Vagão ${u.model}`;
           const extraCond = u.condicao && u.condicao !== "Normal" ? ` • ${u.condicao}` : "";
           const extraAvaria = u.avaria ? ` • Avaria: ${u.avaria}` : "";
+          const extraObs = u.observacao ? ` • Obs.: ${u.observacao}` : "";
           registrarEventoHistorico("estacionada", {
             linha: linhasExibStr,
             unidade: idUnidade,
+            locoNumero: u.kind === "loco" ? String(u.numero || "").trim() : "",
             responsavel: u.responsavel || "Não informado",
-            detalhe: `${idUnidade} estacionada na linha ${linhasExibStr}${extraCond}${extraAvaria} (Responsável: ${u.responsavel || "Não informado"})`
+            detalhe: `${idUnidade} estacionada na linha ${linhasExibStr}${extraCond}${extraAvaria}${extraObs} (Responsável: ${u.responsavel || "Não informado"})`
           });
         });
 
@@ -4822,21 +5062,23 @@
             r: "14.5",
             fill: "none",
             stroke: "#2563eb",
-            "stroke-width": "2.4"
+            "stroke-width": "2.2",
+            "stroke-dasharray": "3 2"
           }));
         }
 
+        const r = 11.5;
         g.appendChild(createSvgEl("circle", {
           cx: amv.x,
           cy: amv.y,
-          r: "11.5",
+          r,
           fill: nodeFillColor,
-          stroke: isEmAlertaRest ? "#7c2d12" : (isContra ? "#b45309" : (isSelected ? "#1d4ed8" : nodeStrokeDefault)),
-          "stroke-width": isSelected ? "2.5" : "2",
+          stroke: isContra ? "#facc15" : (isLockedPurple ? "#e9d5ff" : (isEmAlertaRest ? "#ffedd5" : nodeStrokeDefault)),
+          "stroke-width": (isContra || isLockedPurple || isEmAlertaRest) ? "2.4" : "1.8",
           filter: "url(#amvShadow)"
         }));
 
-        const label = createSvgEl("text", {
+        const txt = createSvgEl("text", {
           x: amv.x,
           y: amv.y + 3.8,
           "text-anchor": "middle",
@@ -4845,137 +5087,23 @@
           fill: "#ffffff",
           "pointer-events": "none"
         });
-        label.textContent = amv.id;
-        g.appendChild(label);
+        txt.textContent = formatId(amv.id);
+        g.appendChild(txt);
 
         const title = createSvgEl("title");
-        if (isFixedBlue) {
-          title.textContent = `AMV ${formatId(amv.id)} — ${amv.straightDesc} (Chave fixa, não acionável)`;
-        } else if (isLockedPurple) {
-          title.textContent = `AMV ${formatId(amv.id)} — TRAVADO POR FORMAÇÃO DE TREM NA LINHA (Desbloqueie removendo a formação em Ocupação de Linha)`;
-        } else {
-          title.textContent = `AMV ${formatId(amv.id)} — ${isNormal ? amv.straightDesc : amv.reverseDesc} (Toque ou clique para alternar)`;
-        }
+        const stateText = isFixedBlue
+          ? "Fixo em Azul (Linha CCO MRS)"
+          : (isLockedPurple ? "Travado por Formação na Linha (Roxo)" : (isNormal ? "Linha Reta (Verde)" : "Desvio / Reversa (Vermelho)"));
+        title.textContent = `AMV ${formatId(amv.id)} — ${stateText}${isContra ? " [CONTRA-CHAVE]" : ""}`;
         g.appendChild(title);
 
-        let lastTouchTime = 0;
-        const onActivateAmv = (e) => {
+        g.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (e.type === "touchend") {
-            lastTouchTime = Date.now();
-            e.preventDefault();
-            toggleAmv(amv.id);
-          } else if (e.type === "click") {
-            if (Date.now() - lastTouchTime < 450) return;
-            toggleAmv(amv.id);
-          }
-        };
-
-        g.addEventListener("touchend", onActivateAmv, { passive: false });
-        g.addEventListener("click", onActivateAmv);
+          toggleAmv(amv.id);
+        });
 
         group.appendChild(g);
       });
-    }
-
-    function updateStatusAndAlerts(ldlState, restState) {
-      const banner = document.getElementById("statusBanner");
-      const dot = document.getElementById("statusDot");
-      const text = document.getElementById("statusText");
-      const ldlBanner = document.getElementById("ldlLiveBanner");
-      const ldlBannerContent = document.getElementById("ldlLiveBannerContent");
-      const restBanner = document.getElementById("restricaoLiveBanner");
-      const restBannerContent = document.getElementById("restricaoLiveBannerContent");
-
-      if (ldlBanner && ldlBannerContent) {
-        if (ldlState && ldlState.ativas && ldlState.ativas.length > 0) {
-          ldlBanner.classList.remove("hidden");
-          const resumoLista = ldlState.ativas.map(item => {
-            const trecho = item.trechoFormatado || item.local || "Trecho não especificado";
-            return `<strong>LDL ${item.numero}</strong> (${trecho})`;
-          }).join(" • ");
-          ldlBannerContent.innerHTML = `<span class="font-extrabold uppercase tracking-wide text-red-700 mr-1.5">🚨 LDL ATIVA NO PÁTIO:</span> ${resumoLista}`;
-        } else {
-          ldlBanner.classList.add("hidden");
-          ldlBannerContent.innerHTML = "";
-        }
-      }
-
-      if (restBanner && restBannerContent) {
-        if (restState && restState.ativas && restState.ativas.length > 0) {
-          restBanner.classList.remove("hidden");
-          const resumoRest = restState.ativas.map(item => {
-            const segsLista = Array.isArray(item.segmentos) && item.segmentos.length > 0
-              ? item.segmentos
-              : (item.segmento ? [item.segmento] : []);
-            const amvsLista = Array.isArray(item.amvs) && item.amvs.length > 0
-              ? item.amvs
-              : (item.amv ? [item.amv] : []);
-            const parts = [];
-            if (segsLista.length > 0) parts.push(`Vias ${segsLista.join(", ")}`);
-            if (amvsLista.length > 0) parts.push(`AMVs ${amvsLista.map(a => formatId(Number(a))).join(", ")}`);
-            const loc = parts.length > 0 ? `[${parts.join(" / ")}] ` : "";
-            return `<strong>${escapeHtml(item.severidade || "Restrição")}</strong> ${escapeHtml(loc)}— ${escapeHtml(item.descricao)}`;
-          }).join(" • ");
-          restBannerContent.innerHTML = `<span class="font-extrabold uppercase tracking-wide text-orange-700 mr-1.5">⚠️ RESTRIÇÃO OPERACIONAL:</span> ${resumoRest}`;
-        } else {
-          restBanner.classList.add("hidden");
-          restBannerContent.innerHTML = "";
-        }
-      }
-
-      const contraPairs = getSingleRedCoupledPairs();
-      const tri = getTriangle345Status();
-      const s1012 = getAmv10And12Status();
-      const selAmv = getAmv(selectedAmvId);
-
-      const hasAnyAlert =
-        !alertsCleared &&
-        (contraPairs.length > 0 || tri.messages.length > 0 || s1012.messages.length > 0);
-
-      if (hasAnyAlert) {
-        banner.className = "bg-rose-50 border-b border-rose-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm";
-        dot.className = "w-3 h-3 rounded-full bg-rose-600 animate-ping inline-block";
-
-        const allMsgs = [];
-        contraPairs.forEach(a => {
-          allMsgs.push(`AMV ${formatId(a.redAmv.id)} em desvio (vermelho) enquanto a AMV ${formatId(a.greenAmv.id)} está em linha reta (verde)`);
-        });
-        tri.messages.forEach(m => allMsgs.push(m));
-        s1012.messages.forEach(m => allMsgs.push(m));
-
-        text.innerHTML = `<span class="font-extrabold text-rose-800">⚠️ ALERTA DE CONTRA-CHAVE:</span> <span class="text-rose-800">${allMsgs.join(" • ")}</span>`;
-      } else {
-        banner.className = "bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm";
-        dot.className = "w-3 h-3 rounded-full bg-emerald-500 inline-block";
-
-        const activeRoutes = [];
-        crossovers.forEach(cx => {
-          if (cx.id === "3-5" || cx.id === "4-5") return;
-          const a = getAmv(cx.amvA);
-          const b = getAmv(cx.amvB);
-          if (a && b && a.state === "reverse" && b.state === "reverse") {
-            activeRoutes.push(`AMV ${formatId(a.id)} ↔ ${formatId(b.id)}`);
-          }
-        });
-        tri.activeLinks.forEach(link => activeRoutes.push(link));
-
-        const selDesc = selAmv
-          ? (selAmv.fixedBlue
-              ? `AMV ${formatId(selAmv.id)} selecionada (${selAmv.straightDesc})`
-              : `AMV ${formatId(selAmv.id)} selecionada (${selAmv.state === "normal" ? "Linha Reta / Verde" : "Desvio / Vermelho"})`)
-          : "";
-
-        if (activeRoutes.length > 0) {
-          text.innerHTML = `<span class="font-bold text-emerald-800">✅ Rota(s) em desvio ativa(s):</span> ${activeRoutes.join(", ")}. <span class="text-slate-600 ml-1">${selDesc}</span>`;
-        } else {
-          text.innerHTML = `<span class="font-semibold text-slate-700">Operação Normal:</span> Todas as chaves alinhadas sem contra-chave. <span class="text-blue-700 font-medium ml-1">${selDesc}</span>`;
-        }
-      }
-
-      if (isLayoutFullscreen) {
-        fitFullscreenToViewport();
-      }
     }
 
     function toggleAmv(id) {
@@ -4983,17 +5111,17 @@
       if (!amv) return;
 
       if (amv.fixedBlue) {
-        selectedAmvId = id;
+        selectedAmvId = amv.id;
         updateAll();
         return;
       }
 
       const roxaState = obterEstadoFormacoesRoxasAtivas();
-      if (roxaState.lockedAmvsSet.has(id)) {
-        selectedAmvId = id;
+      if (roxaState.lockedAmvsSet && roxaState.lockedAmvsSet.has(amv.id)) {
+        selectedAmvId = amv.id;
         updateAll();
         exibirMensagemSistema(
-          `A chave seletora AMV ${formatId(id)} está travada em roxo devido a uma formação de trem ativa na linha. Remova a formação em "Ocupação de Linha" para liberar esta chave.`
+          `AMV ${formatId(amv.id)} está travado pela formação na linha (destaque roxo). Remova a formação na linha para liberar a chave.`
         );
         return;
       }
@@ -5001,19 +5129,138 @@
       const proximoEstado = amv.state === "normal" ? "reverse" : "normal";
       const sentidoDestino = extrairSentidoAmv(amv, proximoEstado);
 
-      if (id === 3 || id === 4 || id === 5) {
+      if (amv.id === 3 || amv.id === 4 || amv.id === 5) {
         abrirAbaModoAcionamentoAmv(amv, proximoEstado, sentidoDestino);
+        return;
+      }
+
+      abrirAbaResponsavelAmv(amv, proximoEstado, sentidoDestino);
+    }
+
+    function updateStatusBanner() {
+      const banner = document.getElementById("statusBanner");
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+
+      const contraPairs = getSingleRedCoupledPairs();
+      const tri = getTriangle345Status();
+      const s1012 = getAmv10And12Status();
+      const hasContra = !alertsCleared && (contraPairs.length > 0 || tri.messages.length > 0 || s1012.messages.length > 0);
+
+      if (hasContra) {
+        banner.className = "bg-rose-50 border-b border-rose-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm";
+        dot.className = "w-3 h-3 rounded-full bg-rose-600 animate-ping inline-block";
+
+        const details = [];
+        contraPairs.forEach(p => {
+          details.push(
+            `AMV ${formatId(p.redAmv.id)} em desvio (vermelho) enquanto a AMV ${formatId(p.greenAmv.id)} está em linha reta (verde)`
+          );
+        });
+        tri.messages.forEach(m => details.push(m));
+        s1012.messages.forEach(m => details.push(m));
+
+        text.innerHTML = `<span class="font-extrabold text-rose-800">⚠️ ALERTA DE CONTRA-CHAVE:</span> <span class="font-semibold text-rose-900">${details.join(" • ")}</span>`;
       } else {
-        abrirAbaResponsavelAmv(amv, proximoEstado, sentidoDestino);
+        banner.className = "bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm";
+        dot.className = "w-3 h-3 rounded-full bg-emerald-500 inline-block";
+        const amv = getAmv(selectedAmvId);
+        if (amv) {
+          const stLabel = amv.fixedBlue
+            ? `<span class="text-blue-700 font-bold">AZUL (Fixo — Linha CCO MRS)</span>`
+            : (amv.state === "normal"
+                ? `<span class="text-emerald-800 font-bold">VERDE (Reta)</span>`
+                : `<span class="text-rose-700 font-bold">VERMELHO (Desvio)</span>`);
+          const desc = amv.state === "normal" ? amv.straightDesc : amv.reverseDesc;
+          const extraTri = tri.activeLinks.length > 0
+            ? ` • <span class="text-rose-700 font-semibold">Rota ativa: ${tri.activeLinks.join(", ")}</span>`
+            : "";
+          text.innerHTML = `Última seleção: <strong>AMV ${formatId(amv.id)}</strong> → ${stLabel} — <span class="text-slate-600">${desc}</span>${extraTri}`;
+        }
       }
     }
 
-    function setZoom(newZoom) {
+    function updateLdlLiveBanner(ldlState) {
+      const banner = document.getElementById("ldlLiveBanner");
+      const content = document.getElementById("ldlLiveBannerContent");
+      if (!banner || !content) return;
+
+      const ativas = ldlState.ativas || [];
+      if (ativas.length === 0) {
+        banner.classList.add("hidden");
+        content.innerHTML = "";
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      const itensHtml = ativas.map(ldl => {
+        const localTxt = escapeHtml(ldl.trechoFormatado || ldl.local || "Trecho não especificado");
+        const numTxt = escapeHtml(ldl.numero || "S/N");
+        const respTxt = escapeHtml(ldl.responsavel || "Não informado");
+        const valTxt = escapeHtml(ldl.validade || "Indeterminada");
+        return `<span class="inline-block mr-3">• <strong>LDL #${numTxt}</strong> (${localTxt}) — Resp.: ${respTxt} | Validade: ${valTxt}</span>`;
+      }).join("");
+
+      content.innerHTML = `<span class="font-extrabold text-red-700 mr-1.5">🚨 LDL ATIVA NO PÁTIO (LINHAS PISCANDO):</span>${itensHtml}`;
+    }
+
+    function updateRestricoesLiveBanner(restState) {
+      const banner = document.getElementById("restricaoLiveBanner");
+      const content = document.getElementById("restricaoLiveBannerContent");
+      if (!banner || !content) return;
+
+      const ativas = restState.ativas || [];
+      if (ativas.length === 0) {
+        banner.classList.add("hidden");
+        content.innerHTML = "";
+        return;
+      }
+
+      banner.classList.remove("hidden");
+      const itensHtml = ativas.map(rest => {
+        const sevTxt = escapeHtml(rest.severidade || "Restrição");
+        const descTxt = escapeHtml(rest.descricao || "");
+        const segsLista = Array.isArray(rest.segmentos) && rest.segmentos.length > 0
+          ? rest.segmentos
+          : (rest.segmento ? [rest.segmento] : []);
+        const amvsLista = Array.isArray(rest.amvs) && rest.amvs.length > 0
+          ? rest.amvs
+          : (rest.amv ? [rest.amv] : []);
+        const vinculos = [];
+        if (segsLista.length > 0) vinculos.push(`Vias ${segsLista.map(s => escapeHtml(s)).join(", ")}`);
+        if (amvsLista.length > 0) vinculos.push(`AMVs ${amvsLista.map(a => escapeHtml(formatId(Number(a)))).join(", ")}`);
+        const vinculoStr = vinculos.length > 0 ? ` [${vinculos.join(" • ")}]` : "";
+        return `<span class="inline-block mr-3">• <strong>${sevTxt}</strong>${vinculoStr}: ${descTxt}</span>`;
+      }).join("");
+
+      content.innerHTML = `<span class="font-extrabold text-orange-700 mr-1.5">⚠️ RESTRIÇÃO OPERACIONAL ATIVA:</span>${itensHtml}`;
+    }
+
+    function updateAll() {
+      const ldlState = obterEstadoAlertasLDLAtivas();
+      const restState = obterEstadoAlertasRestricoesAtivas();
+      const roxaState = obterEstadoFormacoesRoxasAtivas();
+
+      renderBaseTracks();
+      renderCrossovers();
+      renderOcupacaoRoxaLayer(roxaState);
+      renderTrackHitboxesLayer();
+      renderLdlAlertsLayer(ldlState);
+      renderRestricoesAlertsLayer(restState);
+      renderTrackTags(ldlState.segsSet, restState.segsSet, roxaState.segsSet);
+      renderAmvs(ldlState.amvsSet, restState.amvsSet, roxaState.lockedAmvsSet);
+      updateStatusBanner();
+      updateLdlLiveBanner(ldlState);
+      updateRestricoesLiveBanner(restState);
+    }
+
+    window.updateAll = updateAll;
+
+    function applyZoom() {
       if (isLayoutFullscreen) {
         fitFullscreenToViewport();
         return;
       }
-      currentZoom = Math.min(2.0, Math.max(0.45, newZoom));
       const container = document.getElementById("svgContainer");
       container.style.width = `${Math.round(BASE_WIDTH * currentZoom)}px`;
       container.style.height = `${Math.round(BASE_HEIGHT * currentZoom)}px`;
@@ -5026,38 +5273,77 @@
         return;
       }
       const wrapper = document.getElementById("canvasWrapper");
-      const availW = wrapper.clientWidth - 32;
-      if (availW > 0) {
-        setZoom(Math.min(1.15, availW / BASE_WIDTH));
+      const availW = wrapper.clientWidth - 24;
+      const availH = wrapper.clientHeight - 24;
+      const scale = Math.min(availW / BASE_WIDTH, availH / BASE_HEIGHT, 1.35);
+      currentZoom = Math.max(0.45, Number(scale.toFixed(2)));
+      applyZoom();
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      if (isLayoutFullscreen) {
+        isLayoutFullscreen = false;
+        document.body.classList.remove("layout-fullscreen-active");
+        applySvgAspectMode();
+        updateFullscreenButtonUI();
       }
-    }
+      currentZoom = Math.min(2.2, Number((currentZoom + 0.15).toFixed(2)));
+      applyZoom();
+    });
 
-    function updateAll() {
-      const ldlState = obterEstadoAlertasLDLAtivas();
-      const restState = obterEstadoAlertasRestricoesAtivas();
-      const roxaState = obterEstadoFormacoesRoxasAtivas();
-      renderBaseTracks();
-      renderCrossovers();
-      renderOcupacaoRoxaLayer(roxaState);
-      renderTrackHitboxesLayer();
-      renderLdlAlertsLayer(ldlState);
-      renderRestricoesAlertsLayer(restState);
-      renderTrackTags(ldlState.segsSet, restState.segsSet, roxaState.segsSet);
-      renderAmvs(ldlState.amvsSet, restState.amvsSet, roxaState.lockedAmvsSet);
-      updateStatusAndAlerts(ldlState, restState);
-    }
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      if (isLayoutFullscreen) {
+        isLayoutFullscreen = false;
+        document.body.classList.remove("layout-fullscreen-active");
+        applySvgAspectMode();
+        updateFullscreenButtonUI();
+      }
+      currentZoom = Math.max(0.45, Number((currentZoom - 0.15).toFixed(2)));
+      applyZoom();
+    });
 
-    window.updateAll = updateAll;
+    document.getElementById("btnZoomReset").addEventListener("click", () => {
+      if (isLayoutFullscreen) {
+        fitFullscreenToViewport();
+      } else {
+        fitToScreen();
+      }
+    });
 
-    document.getElementById("btnZoomIn").addEventListener("click", () => setZoom(currentZoom + 0.15));
-    document.getElementById("btnZoomOut").addEventListener("click", () => setZoom(currentZoom - 0.15));
-    document.getElementById("btnZoomReset").addEventListener("click", fitToScreen);
-    document.getElementById("btnThemeMode").addEventListener("click", cycleThemeMode);
     document.getElementById("btnFullscreen").addEventListener("click", toggleLayoutFullscreen);
     document.getElementById("btnExitFullscreen").addEventListener("click", exitLayoutFullscreen);
     document.getElementById("btnFullscreenFit").addEventListener("click", fitFullscreenToViewport);
 
-    function handleNativeFullscreenChange() {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (amvPendenteMovimentacao) {
+          cancelarAcionamentoAmv();
+          return;
+        }
+        const modalMsg = document.getElementById("modalMensagemSistema");
+        if (modalMsg && modalMsg.classList.contains("active")) {
+          fecharModalMensagem();
+          return;
+        }
+        const algumaJanelaAberta = JANELAS_CONTROLADOR.some(id => {
+          const el = document.getElementById(id);
+          return el && el.classList.contains("active");
+        });
+        if (algumaJanelaAberta) {
+          fecharTodasJanelasControlador();
+          return;
+        }
+        if (modoSelecaoLinhasNoLayout) {
+          cancelarSelecaoLinhasLayout();
+          return;
+        }
+        if (isLayoutFullscreen || isBrowserFullscreenActive()) {
+          exitLayoutFullscreen();
+        }
+      }
+    });
+
+    function handleFullscreenChange() {
       const browserFs = isBrowserFullscreenActive();
       if (!browserFs && isLayoutFullscreen) {
         isLayoutFullscreen = false;
@@ -5065,29 +5351,17 @@
         applySvgAspectMode();
         updateFullscreenButtonUI();
         fitToScreen();
-      } else if (browserFs && !isLayoutFullscreen) {
-        isLayoutFullscreen = true;
-        document.body.classList.add("layout-fullscreen-active");
-        applySvgAspectMode();
-        updateFullscreenButtonUI();
+      } else if (browserFs && isLayoutFullscreen) {
         fitFullscreenToViewport();
       }
     }
 
-    document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
-    document.addEventListener("mozfullscreenchange", handleNativeFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleNativeFullscreenChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && modoSelecaoLinhasNoLayout) {
-        cancelarSelecaoLinhasLayout();
-        return;
-      }
-      if (e.key === "Escape" && isLayoutFullscreen && !isBrowserFullscreenActive()) {
-        exitLayoutFullscreen();
-      }
-    });
+    document.getElementById("btnThemeMode").addEventListener("click", cycleThemeMode);
 
     window.addEventListener("resize", () => {
       if (isLayoutFullscreen) {
@@ -5097,160 +5371,182 @@
       }
     });
 
-    carregarHistoricoStorage();
     carregarRestricoesStorage();
     carregarOcupacaoStorage();
+    carregarHistoricoStorage();
     evaluateDuskAndTheme();
     initGeolocationForDusk();
     setInterval(evaluateDuskAndTheme, 60000);
+    updateFullscreenButtonUI();
     updateAll();
-    setTimeout(fitToScreen, 60);
+    fitToScreen();
   </script>
 
   <script>
-    (function () {
-      const STORAGE_USERS = "vli_controladores_cadastrados";
-      const STORAGE_LOGGED = "vli_controlador_logado";
-      const STORAGE_CURRENT_USER = "vli_dados_controlador";
-      const STORAGE_MASTER_PASS = "vli_senha_master";
-      const SENHA_MESTRE_PADRAO = "2030";
+    const MASTER_PASSWORD_STORAGE_KEY = "vli_master_password";
+    const DEFAULT_MASTER_PASSWORD = "2030";
 
-      window.getSenhaMasterAtual = function() {
-        return localStorage.getItem(STORAGE_MASTER_PASS) || SENHA_MESTRE_PADRAO;
-      };
+    window.getSenhaMasterAtual = function() {
+      const salva = localStorage.getItem(MASTER_PASSWORD_STORAGE_KEY);
+      return salva && salva.length > 0 ? salva : DEFAULT_MASTER_PASSWORD;
+    };
 
-      function getUsuarios() {
-        const dados = localStorage.getItem(STORAGE_USERS);
-        return dados ? JSON.parse(dados) : [];
+    function atualizarBotaoLoginTopo() {
+      const btnLogin = document.getElementById("topoBtnLogin");
+      if (!btnLogin) return;
+
+      const estaLogado = localStorage.getItem("vli_controlador_logado") === "true";
+      const dadosRaw = localStorage.getItem("vli_dados_controlador");
+
+      if (estaLogado && dadosRaw) {
+        try {
+          const dados = JSON.parse(dadosRaw);
+          btnLogin.textContent = `Sair (${dados.nome})`;
+          btnLogin.style.backgroundColor = "#dc3545";
+          btnLogin.title = `Logado como ${dados.nome} (Matrícula: ${dados.matricula}) — Clique para sair`;
+          return;
+        } catch (e) {}
       }
 
-      function salvarUsuarios(lista) {
-        localStorage.setItem(STORAGE_USERS, JSON.stringify(lista));
+      btnLogin.textContent = "Login";
+      btnLogin.style.backgroundColor = "#6c757d";
+      btnLogin.title = "Fazer login de controlador";
+    }
+
+    window.acaoTopoLogin = function() {
+      const estaLogado = localStorage.getItem("vli_controlador_logado") === "true";
+      if (estaLogado) {
+        localStorage.removeItem("vli_controlador_logado");
+        localStorage.removeItem("vli_dados_controlador");
+        atualizarBotaoLoginTopo();
+        exibirMensagemSistema("Você saiu da sessão de controlador.");
+      } else {
+        mostrarSecaoLogin();
+      }
+    };
+
+    function executarCadastroControlador() {
+      const nome = document.getElementById("ctrlNomeCadastro").value.trim();
+      const matricula = document.getElementById("ctrlMatriculaCadastro").value.trim();
+      const senha = document.getElementById("ctrlSenhaCadastro").value;
+      const msg = document.getElementById("mensagemCadastrarControlador");
+
+      if (!nome || !matricula || !senha) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha todos os campos!</div>`;
+        return;
       }
 
-      window.atualizarBotaoTopoLogin = function() {
-        const btn = document.getElementById("topoBtnLogin");
-        if (!btn) return;
-        const estaLogado = localStorage.getItem(STORAGE_LOGGED) === "true";
-        const dados = estaLogado ? JSON.parse(localStorage.getItem(STORAGE_CURRENT_USER) || "null") : null;
-        if (estaLogado && dados) {
-          btn.textContent = `Sair (${dados.matricula})`;
-          btn.style.backgroundColor = "#dc3545";
-        } else {
-          btn.textContent = "Login";
-          btn.style.backgroundColor = "#6c757d";
-        }
-      };
+      if (!/^\d+$/.test(matricula)) {
+        msg.innerHTML = `<div class="ctrl-error-text">A matrícula deve conter apenas números!</div>`;
+        return;
+      }
 
-      window.acaoTopoLogin = function() {
-        const estaLogado = localStorage.getItem(STORAGE_LOGGED) === "true";
-        if (estaLogado) {
-          localStorage.removeItem(STORAGE_LOGGED);
-          localStorage.removeItem(STORAGE_CURRENT_USER);
-          window.atualizarBotaoTopoLogin();
-          exibirMensagemSistema("Sessão encerrada com sucesso.");
-        } else {
-          mostrarSecaoLogin();
-        }
-      };
+      let controladores = JSON.parse(localStorage.getItem("vli_controladores") || "[]");
 
-      window.executarLoginControlador = function() {
-        const mat = document.getElementById("ctrlMatriculaLogin").value.trim();
-        const sen = document.getElementById("ctrlSenhaLogin").value;
-        const msg = document.getElementById("mensagemLoginControlador");
-        const usuarios = getUsuarios();
-        const encontrado = usuarios.find(u => u.matricula === mat && u.senha === sen);
+      if (controladores.some(c => c.matricula === matricula)) {
+        msg.innerHTML = `<div class="ctrl-error-text">Matrícula já cadastrada!</div>`;
+        return;
+      }
 
-        if (encontrado) {
-          localStorage.setItem(STORAGE_LOGGED, "true");
-          localStorage.setItem(STORAGE_CURRENT_USER, JSON.stringify(encontrado));
-          window.atualizarBotaoTopoLogin();
-          fecharTodasJanelasControlador();
-          exibirMensagemSistema("Bem-vindo(a), " + encontrado.nome + "!");
-        } else {
-          msg.innerHTML = `<div class="ctrl-error-text">Matrícula ou senha incorreta!</div>`;
-        }
-      };
+      controladores.push({ nome, matricula, senha });
+      localStorage.setItem("vli_controladores", JSON.stringify(controladores));
 
-      window.executarCadastroControlador = function() {
-        const nome = document.getElementById("ctrlNomeCadastro").value.trim();
-        const mat = document.getElementById("ctrlMatriculaCadastro").value.trim();
-        const sen = document.getElementById("ctrlSenhaCadastro").value;
-        const msg = document.getElementById("mensagemCadastrarControlador");
+      msg.innerHTML = `<div class="ctrl-ok-text">Controlador cadastrado com sucesso!</div>`;
+      document.getElementById("ctrlNomeCadastro").value = "";
+      document.getElementById("ctrlMatriculaCadastro").value = "";
+      document.getElementById("ctrlSenhaCadastro").value = "";
+    }
 
-        if (!nome || !mat || !sen) {
-          msg.innerHTML = `<div class="ctrl-error-text">Preencha todos os campos!</div>`;
-          return;
-        }
-        if (mat.length !== 6 && mat.length !== 8) {
-          msg.innerHTML = `<div class="ctrl-error-text">Matrícula deve ter 6 ou 8 números!</div>`;
-          return;
-        }
+    function executarLoginControlador() {
+      const matricula = document.getElementById("ctrlMatriculaLogin").value.trim();
+      const senha = document.getElementById("ctrlSenhaLogin").value;
+      const msg = document.getElementById("mensagemLoginControlador");
 
-        const usuarios = getUsuarios();
-        if (usuarios.some(u => u.matricula === mat)) {
-          msg.innerHTML = `<div class="ctrl-error-text">Matrícula já cadastrada!</div>`;
-          return;
-        }
+      const controladores = JSON.parse(localStorage.getItem("vli_controladores") || "[]");
+      const controlador = controladores.find(c => c.matricula === matricula && c.senha === senha);
 
-        usuarios.push({ nome, matricula: mat, senha: sen });
-        salvarUsuarios(usuarios);
-
+      if (controlador) {
+        localStorage.setItem("vli_controlador_logado", "true");
+        localStorage.setItem("vli_dados_controlador", JSON.stringify(controlador));
+        atualizarBotaoLoginTopo();
         fecharTodasJanelasControlador();
-        exibirMensagemSistema("Controlador " + nome + " cadastrado com sucesso!");
-      };
+        exibirMensagemSistema(`Bem-vindo, ${controlador.nome}!`);
+      } else {
+        msg.innerHTML = `<div class="ctrl-error-text">Matrícula ou senha inválida!</div>`;
+      }
+    }
 
-      window.executarExclusaoControlador = function() {
-        const mat = document.getElementById("ctrlMatriculaExcluir").value.trim();
-        const sen = document.getElementById("ctrlSenhaExcluir").value;
-        const msg = document.getElementById("mensagemExcluirControlador");
+    function executarExclusaoControlador() {
+      const matricula = document.getElementById("ctrlMatriculaExcluir").value.trim();
+      const senhaMaster = document.getElementById("ctrlSenhaExcluir").value;
+      const msg = document.getElementById("mensagemExcluirControlador");
 
-        if (sen !== window.getSenhaMasterAtual()) {
-          msg.innerHTML = `<div class="ctrl-error-text">Senha master incorreta!</div>`;
-          return;
-        }
+      if (!matricula || !senhaMaster) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha a matrícula e a senha master!</div>`;
+        return;
+      }
 
-        let usuarios = getUsuarios();
-        if (!usuarios.some(u => u.matricula === mat)) {
-          msg.innerHTML = `<div class="ctrl-error-text">Matrícula não encontrada!</div>`;
-          return;
-        }
+      if (senhaMaster !== window.getSenhaMasterAtual()) {
+        msg.innerHTML = `<div class="ctrl-error-text">Senha master incorreta!</div>`;
+        return;
+      }
 
-        usuarios = usuarios.filter(u => u.matricula !== mat);
-        salvarUsuarios(usuarios);
+      let controladores = JSON.parse(localStorage.getItem("vli_controladores") || "[]");
+      const indice = controladores.findIndex(c => c.matricula === matricula);
 
-        const atual = JSON.parse(localStorage.getItem(STORAGE_CURRENT_USER) || "null");
-        if (atual && atual.matricula === mat) {
-          localStorage.removeItem(STORAGE_LOGGED);
-          localStorage.removeItem(STORAGE_CURRENT_USER);
-          window.atualizarBotaoTopoLogin();
-        }
+      if (indice === -1) {
+        msg.innerHTML = `<div class="ctrl-error-text">Controlador com esta matrícula não encontrado!</div>`;
+        return;
+      }
 
-        fecharTodasJanelasControlador();
-        exibirMensagemSistema("Cadastro excluído com sucesso!");
-      };
+      const removido = controladores[indice];
+      controladores.splice(indice, 1);
+      localStorage.setItem("vli_controladores", JSON.stringify(controladores));
 
-      window.executarAlterarSenha = function() {
-        const ant = document.getElementById("ctrlSenhaAntiga").value;
-        const nov = document.getElementById("ctrlSenhaNova").value;
-        const msg = document.getElementById("mensagemAlterarSenha");
+      const dadosAtuaisRaw = localStorage.getItem("vli_dados_controlador");
+      if (dadosAtuaisRaw) {
+        try {
+          const dadosAtuais = JSON.parse(dadosAtuaisRaw);
+          if (dadosAtuais.matricula === matricula) {
+            localStorage.removeItem("vli_controlador_logado");
+            localStorage.removeItem("vli_dados_controlador");
+            atualizarBotaoLoginTopo();
+          }
+        } catch (e) {}
+      }
 
-        if (ant !== window.getSenhaMasterAtual()) {
-          msg.innerHTML = `<div class="ctrl-error-text">Senha anterior incorreta!</div>`;
-          return;
-        }
-        if (!nov) {
-          msg.innerHTML = `<div class="ctrl-error-text">Digite uma nova senha!</div>`;
-          return;
-        }
+      msg.innerHTML = `<div class="ctrl-ok-text">Controlador "${removido.nome}" (Matrícula: ${removido.matricula}) excluído com sucesso!</div>`;
+      document.getElementById("ctrlMatriculaExcluir").value = "";
+      document.getElementById("ctrlSenhaExcluir").value = "";
+    }
 
-        localStorage.setItem(STORAGE_MASTER_PASS, nov);
-        fecharTodasJanelasControlador();
-        exibirMensagemSistema("Senha master alterada com sucesso!");
-      };
+    function executarAlterarSenha() {
+      const senhaAntiga = document.getElementById("ctrlSenhaAntiga").value;
+      const senhaNova = document.getElementById("ctrlSenhaNova").value;
+      const msg = document.getElementById("mensagemAlterarSenha");
 
-      window.atualizarBotaoTopoLogin();
-    })();
+      if (!senhaAntiga || !senhaNova) {
+        msg.innerHTML = `<div class="ctrl-error-text">Preencha a senha anterior e a nova senha!</div>`;
+        return;
+      }
+
+      if (senhaAntiga !== window.getSenhaMasterAtual()) {
+        msg.innerHTML = `<div class="ctrl-error-text">A senha anterior está incorreta!</div>`;
+        return;
+      }
+
+      if (senhaNova === senhaAntiga) {
+        msg.innerHTML = `<div class="ctrl-error-text">A nova senha deve ser diferente da senha anterior!</div>`;
+        return;
+      }
+
+      localStorage.setItem(MASTER_PASSWORD_STORAGE_KEY, senhaNova);
+      msg.innerHTML = `<div class="ctrl-ok-text">Senha alterada com sucesso!</div>`;
+      document.getElementById("ctrlSenhaAntiga").value = "";
+      document.getElementById("ctrlSenhaNova").value = "";
+    }
+
+    atualizarBotaoLoginTopo();
   </script>
 </body>
 </html>
