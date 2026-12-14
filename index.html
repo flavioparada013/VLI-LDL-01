@@ -230,6 +230,100 @@
       color: #fee2e2;
     }
 
+    @keyframes pulseLocoAlerta {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+        border-color: #ef4444;
+        background-color: rgba(254, 226, 226, 0.96);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+        border-color: #b91c1c;
+        background-color: rgba(254, 202, 202, 1);
+      }
+    }
+    @keyframes pulseLocoAlertaDark {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.5);
+        border-color: #f87171;
+        background-color: rgba(127, 29, 29, 0.88);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(248, 113, 113, 0);
+        border-color: #ef4444;
+        background-color: rgba(153, 27, 27, 0.98);
+      }
+    }
+    .patio-resumo-panel {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 4px 6px;
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    html.dark-theme .patio-resumo-panel {
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+    }
+    .patio-resumo-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.38;
+      white-space: normal;
+      width: 100%;
+      box-sizing: border-box;
+      background: rgba(248, 250, 252, 0.94);
+      border: 1px solid rgba(203, 213, 225, 0.75);
+    }
+    html.dark-theme .patio-resumo-line {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(71, 85, 105, 0.85);
+    }
+    .patio-resumo-line-alerta {
+      animation: pulseLocoAlerta 1.2s ease-in-out infinite;
+      color: #7f1d1d;
+    }
+    html.dark-theme .patio-resumo-line-alerta {
+      animation: pulseLocoAlertaDark 1.2s ease-in-out infinite;
+      color: #fee2e2;
+    }
+    .patio-resumo-dot {
+      width: 13px;
+      height: 13px;
+      min-width: 13px;
+      margin-top: 3.5px;
+      border-radius: 9999px;
+      display: inline-block;
+    }
+    .patio-resumo-dot-roxo { background: #9333ea; }
+    .patio-resumo-dot-roxo-escuro { background: #3b0764; border: 1.5px solid #a855f7; box-sizing: border-box; }
+    .patio-resumo-dot-azul { background: #2563eb; }
+    .patio-resumo-dot-alerta { background: #dc2626; box-shadow: 0 0 6px rgba(220, 38, 38, 0.85); }
+    .patio-resumo-text {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      flex: 1;
+      min-width: 0;
+    }
+    .patio-resumo-lbl {
+      font-weight: 800;
+    }
+
     /* Modo Tela Cheia: mantém #statusBanner, #ldlLiveBanner e #restricaoLiveBanner visíveis e oculta apenas > header */
     body.layout-fullscreen-active {
       height: 100vh;
@@ -1772,6 +1866,18 @@
           <g id="layer-tracks-inner"></g>
           <g id="layer-crossovers"></g>
 
+          <!-- Elementos Especiais e Linha CCO MRS - Layout LDL (abaixo das camadas de destaque/ocupação) -->
+          <g id="layer-special-elements">
+            <polygon points="122,108 140,112 140,126 122,130" fill="#94a3b8" stroke="#0f172a" stroke-width="2" />
+            <line x1="140" y1="119" x2="255" y2="119" stroke="#0f172a" stroke-width="4" />
+            <line x1="255" y1="119" x2="288" y2="152" stroke="#0f172a" stroke-width="4" />
+
+            <line x1="1410" y1="18" x2="1410" y2="292" stroke="#ef4444" stroke-width="5" />
+            <polygon points="1410,8 1402,24 1418,24" fill="#ef4444" />
+            <polygon points="1410,302 1402,286 1418,286" fill="#ef4444" />
+            <text x="1424" y="110" font-size="13" font-weight="700" fill="#1e293b" transform="rotate(90, 1424, 110)">Linha CCO MRS</text>
+          </g>
+
           <!-- Camada de Locais Em Manobra na Cor Azul -->
           <g id="layer-manobra-azul"></g>
 
@@ -1783,18 +1889,6 @@
 
           <!-- Camada de Alertas de Restrições Operacionais em Laranja Piscando -->
           <g id="layer-restricoes-alertas"></g>
-
-          <!-- Elementos Especiais e Linha CCO MRS - Layout LDL -->
-          <g id="layer-special-elements">
-            <polygon points="122,108 140,112 140,126 122,130" fill="#94a3b8" stroke="#0f172a" stroke-width="2" />
-            <line x1="140" y1="119" x2="255" y2="119" stroke="#0f172a" stroke-width="4" />
-            <line x1="255" y1="119" x2="288" y2="152" stroke="#0f172a" stroke-width="4" />
-
-            <line x1="1410" y1="18" x2="1410" y2="292" stroke="#ef4444" stroke-width="5" />
-            <polygon points="1410,8 1402,24 1418,24" fill="#ef4444" />
-            <polygon points="1410,302 1402,286 1418,286" fill="#ef4444" />
-            <text x="1424" y="110" font-size="13" font-weight="700" fill="#1e293b" transform="rotate(90, 1424, 110)">Linha CCO MRS</text>
-          </g>
 
           <!-- Terminais e Instalações - Layout LDL -->
           <g id="layer-facilities">
@@ -1832,6 +1926,11 @@
           <!-- Etiquetas de Linhas e Chaves Seletoras (AMVs) -->
           <g id="layer-track-tags"></g>
           <g id="layer-amvs"></g>
+
+          <!-- Painel de Resumo Operacional no Espaço Livre do Layout -->
+          <foreignObject id="layer-painel-resumo-patio" x="624" y="346" width="676" height="468">
+            <div xmlns="http://www.w3.org/1999/xhtml" id="painelResumoPatioContainer" class="patio-resumo-panel"></div>
+          </foreignObject>
         </svg>
       </div>
     </div>
@@ -2027,6 +2126,16 @@
       document.getElementById("ctrlSenhaLogin").value = "";
       document.getElementById("mensagemLoginControlador").innerHTML = "";
     };
+
+    function isControladorLogadoAtivo() {
+      return localStorage.getItem("vli_controlador_logado") === "true" && Boolean(localStorage.getItem("vli_dados_controlador"));
+    }
+
+    function exigirLoginControlador() {
+      if (isControladorLogadoAtivo()) return true;
+      exibirMensagemSistema("Acesso restrito! Apenas controlador com Login ativo pode usar esta função.");
+      return false;
+    }
 
     window.mostrarSecaoCadastrarControlador = function() {
       sairModoSelecaoOcupacaoNoLayout(false);
@@ -2927,7 +3036,7 @@
       "25-26": "M 108 622 L 108 660",
       "24-27": "M 145 594 L 145 688",
       "28-29": "M 196 818 L 244 818",
-      "29-31": "M 244 818 L 542 824 L 596 775 L 596 322 L 634 284",
+      "29-31": "M 244 818 L 275 818 L 353 824 L 542 824 L 596 775 L 596 322 L 634 284",
       "30-31": "M 534 458 L 534 315 L 560 284 L 634 284"
     };
 
@@ -2980,7 +3089,7 @@
       },
       "G1-A": {
         31: "M 353 824 L 542 824 L 596 775 L 596 322 L 634 284",
-        29: "M 634 284 L 596 322 L 596 775 L 542 824 L 244 818"
+        29: "M 634 284 L 596 322 L 596 775 L 542 824 L 353 824 L 275 818 L 244 818"
       },
       "A1-A": {
         31: "M 534 458 L 534 315 L 560 284 L 634 284",
@@ -3021,7 +3130,7 @@
         26: "M 275 818 L 244 818 L 198 772 L 154 772 L 108 735 L 108 660",
         27: "M 275 818 L 244 818 L 198 772 L 154 772 L 108 735 L 108 660",
         29: {
-          26: "M 275 818 L 244 818",
+          26: "M 108 660 L 108 735 L 154 772 L 198 772 L 244 818",
           default: "M 108 660 L 108 735 L 154 772 L 198 772 L 244 818"
         }
       },
@@ -3218,7 +3327,17 @@
       return lista.length > 0 ? lista[0] : null;
     }
 
-    function resolverSubtrechoLinhaParaAmv(codigoLinha, amvsOrdenados, isSaidaFinal) {
+    function isZeroLengthSvgPath(d) {
+      if (!d || typeof d !== "string") return true;
+      const nums = d.match(/-?\d+(?:\.\d+)?/g);
+      if (!nums || nums.length < 4) return true;
+      for (let i = 2; i < nums.length; i += 2) {
+        if (nums[i] !== nums[0] || nums[i + 1] !== nums[1]) return false;
+      }
+      return true;
+    }
+
+    function resolverSubtrechoLinhaParaAmv(codigoLinha, amvsOrdenados, isSaidaFinal, linhasContexto = []) {
       const incidentes = TIPLAM_SEGMENT_INCIDENT_AMVS[codigoLinha] || [];
       const mapaLinha = TIPLAM_LINE_TO_AMV_PATHS[codigoLinha];
 
@@ -3227,41 +3346,85 @@
         return geom && Array.isArray(geom.paths) ? geom.paths : [];
       }
 
-      // Escolhe o AMV de contato da linha na ordem apropriada (entrada = primeiro incidente, saída = último incidente)
+      // Escolhe o AMV de contato da linha na ordem apropriada, ignorando entradas de comprimento zero
       const listaBusca = isSaidaFinal ? [...amvsOrdenados].reverse() : amvsOrdenados;
-      let amvContato = null;
+      let temIncidenteNaLinha = false;
+
       for (let i = 0; i < listaBusca.length; i++) {
-        if (incidentes.includes(listaBusca[i])) {
-          amvContato = listaBusca[i];
-          break;
+        const amvContato = listaBusca[i];
+        if (!incidentes.includes(amvContato)) continue;
+        temIncidenteNaLinha = true;
+
+        const entradaMapa = mapaLinha[amvContato];
+        if (!entradaMapa) continue;
+
+        let candidatos = [];
+        if (typeof entradaMapa === "string") {
+          candidatos = [entradaMapa];
+        } else {
+          const outroAmvNaMesmaLinha = amvsOrdenados.find(
+            id => id !== amvContato && incidentes.includes(id) && entradaMapa[id]
+          );
+          if (outroAmvNaMesmaLinha && entradaMapa[outroAmvNaMesmaLinha]) {
+            candidatos = [entradaMapa[outroAmvNaMesmaLinha]];
+          } else if (entradaMapa.default) {
+            candidatos = [entradaMapa.default];
+          }
+        }
+
+        const validos = candidatos.filter(d => !isZeroLengthSvgPath(d));
+        if (validos.length > 0) {
+          return validos;
         }
       }
 
-      if (amvContato === null) {
+      if (!temIncidenteNaLinha) {
         const geom = tiplamSegmentGeom[codigoLinha];
         return geom && Array.isArray(geom.paths) ? geom.paths : [];
       }
 
-      const entradaMapa = mapaLinha[amvContato];
-      if (!entradaMapa) {
-        const geom = tiplamSegmentGeom[codigoLinha];
-        return geom && Array.isArray(geom.paths) ? geom.paths : [];
-      }
+      return [];
+    }
 
-      if (typeof entradaMapa === "string") {
-        return [entradaMapa];
-      }
+    const TIPLAM_EDGE_TO_LINE = {
+      "2-3": ["L-3A"],
+      "2-4": ["L-1A"],
+      "4-7": ["L-1B"],
+      "7-8": ["L-1C"],
+      "8-31": ["L-1D"],
+      "5-6": ["L-2A"],
+      "6-9": ["L-2B"],
+      "9-10": ["T-B"],
+      "10-12": ["T-A"],
+      "12-13": ["T-A"],
+      "10-13": ["T-A"],
+      "3-11": ["L-3B"],
+      "11-14": ["F3-C"],
+      "14-15": ["F3-B"],
+      "15-18": ["F3-A"],
+      "16-17": ["G2-C"],
+      "17-19": ["G2-C"],
+      "19-21": ["F1-B"],
+      "20-23": ["F2-B"],
+      "19-25": ["G2-B"],
+      "24-27": ["A2-B"],
+      "29-31": ["G1-A"],
+      "30-31": ["A1-A"]
+    };
 
-      // Quando o AMV está no meio da linha (ex.: AMV 17 em G2-C, 18 em F3-A, 20 em F2-B, 21 em F1-B, 25 em G2-B, 12 em T-A),
-      // verifica qual outro AMV travado pertence à mesma linha para desenhar o lado oposto à travessia
-      const outroAmvNaMesmaLinha = amvsOrdenados.find(
-        id => id !== amvContato && incidentes.includes(id) && entradaMapa[id]
-      );
-      if (outroAmvNaMesmaLinha && entradaMapa[outroAmvNaMesmaLinha]) {
-        return [entradaMapa[outroAmvNaMesmaLinha]];
-      }
-
-      return entradaMapa.default ? [entradaMapa.default] : [];
+    function adicionarLigacoesDiretasEntreAmvsTravados(lockedAmvsSet, pathsSet, linhasNorm = []) {
+      if (!lockedAmvsSet || lockedAmvsSet.size < 2) return;
+      const linhasSet = new Set(Array.isArray(linhasNorm) ? linhasNorm : []);
+      Object.entries(tiplamAmvRoutingPaths).forEach(([parKey, pathD]) => {
+        const [a, b] = parKey.split("-").map(Number);
+        if (lockedAmvsSet.has(a) && lockedAmvsSet.has(b)) {
+          const linhasDaAresta = TIPLAM_EDGE_TO_LINE[parKey];
+          if (linhasSet.size > 0 && linhasDaAresta && !linhasDaAresta.some(l => linhasSet.has(l))) {
+            return;
+          }
+          pathsSet.add(pathD);
+        }
+      });
     }
 
     function calcularRotaTravaComposicaoRoxa(linhas, amvs) {
@@ -3282,29 +3445,23 @@
           const primeiraLinha = linhasNorm[0];
           const ultimaLinha = linhasNorm[linhasNorm.length - 1];
 
-          // 1. Subtrecho exato da linha de origem até a chave de entrada da travessia
-          resolverSubtrechoLinhaParaAmv(primeiraLinha, amvsNum, false).forEach(d => pathsSet.add(d));
+          // 1. Subtrecho exato da linha de origem até a chave travada
+          resolverSubtrechoLinhaParaAmv(primeiraLinha, amvsNum, false, linhasNorm).forEach(d => pathsSet.add(d));
 
-          // 2. Eventuais linhas intermediárias completas
+          // 2. Eventuais linhas intermediárias respeitando as chaves seletoras travadas nelas
           linhasNorm.slice(1, -1).forEach(code => {
-            const geom = tiplamSegmentGeom[code];
-            if (geom && Array.isArray(geom.paths)) {
-              geom.paths.forEach(d => pathsSet.add(d));
-            }
+            resolverSubtrechoLinhaParaAmv(code, amvsNum, false, linhasNorm).forEach(d => pathsSet.add(d));
           });
 
-          // 3. Subtrecho exato da última chave travada até o destino da linha final
-          resolverSubtrechoLinhaParaAmv(ultimaLinha, amvsNum, true).forEach(d => pathsSet.add(d));
+          // 3. Subtrecho exato da última chave travada até a linha final
+          resolverSubtrechoLinhaParaAmv(ultimaLinha, amvsNum, true, linhasNorm).forEach(d => pathsSet.add(d));
         } else {
           const unicaLinha = linhasNorm[0];
-          resolverSubtrechoLinhaParaAmv(unicaLinha, amvsNum, false).forEach(d => pathsSet.add(d));
+          resolverSubtrechoLinhaParaAmv(unicaLinha, amvsNum, false, linhasNorm).forEach(d => pathsSet.add(d));
         }
 
-        // 4. Ligações contínuas entre cada par consecutivo de AMVs travados (diretos ou via AMVs intermediários)
-        for (let i = 0; i < amvsNum.length - 1; i++) {
-          const links = obterCaminhoPathsEntreDoisAmvs(amvsNum[i], amvsNum[i + 1]);
-          links.forEach(d => pathsSet.add(d));
-        }
+        // 4. Ligações diretas apenas entre pares de AMVs que estejam ambos travados (sem desviar por chaves não travadas)
+        adicionarLigacoesDiretasEntreAmvsTravados(lockedAmvsSet, pathsSet, linhasNorm);
       } else if (linhasNorm.length > 0) {
         linhasNorm.forEach(code => {
           const geom = tiplamSegmentGeom[code];
@@ -3313,10 +3470,7 @@
           }
         });
       } else if (amvsNum.length > 0) {
-        for (let i = 0; i < amvsNum.length - 1; i++) {
-          const links = obterCaminhoPathsEntreDoisAmvs(amvsNum[i], amvsNum[i + 1]);
-          links.forEach(d => pathsSet.add(d));
-        }
+        adicionarLigacoesDiretasEntreAmvsTravados(lockedAmvsSet, pathsSet);
       }
 
       return {
@@ -3433,7 +3587,8 @@
           }
         });
 
-        calcularPathsAlerta(segsNormalizados, amvsNumericos, []).forEach(d => pathsSet.add(d));
+        const rotaRest = calcularRotaTravaComposicaoRoxa(segsNormalizados, amvsNumericos);
+        rotaRest.paths.forEach(d => pathsSet.add(d));
       };
 
       lista.forEach(processarItemRestricao);
@@ -3813,6 +3968,7 @@
     }
 
     window.mostrarSecaoRestricao = function(preservarRascunho = false) {
+      if (!exigirLoginControlador()) return;
       sairModoSelecaoOcupacaoNoLayout(false);
       sairModoSelecaoRestricaoNoLayout(false);
       sairModoSelecaoManobraNoLayout(false);
@@ -3939,7 +4095,8 @@
           if (deveTravar) lockedAmvsSet.add(a);
         });
 
-        calcularPathsAlerta(segsNormalizados, amvsNumericos, []).forEach(d => pathsSet.add(d));
+        const rotaManobra = calcularRotaTravaComposicaoRoxa(segsNormalizados, amvsNumericos);
+        rotaManobra.paths.forEach(d => pathsSet.add(d));
       };
 
       lista.forEach(processarManobra);
@@ -4207,6 +4364,7 @@
     }
 
     window.mostrarSecaoEmManobra = function(preservarRascunho = false) {
+      if (!exigirLoginControlador()) return;
       sairModoSelecaoOcupacaoNoLayout(false);
       sairModoSelecaoRestricaoNoLayout(false);
       sairModoSelecaoManobraNoLayout(false);
@@ -5596,6 +5754,7 @@
     }
 
     window.mostrarSecaoOcupacaoLinha = function() {
+      if (!exigirLoginControlador()) return;
       sairModoSelecaoOcupacaoNoLayout(false);
       sairModoSelecaoRestricaoNoLayout(false);
       sairModoSelecaoManobraNoLayout(false);
@@ -6812,6 +6971,135 @@
       }
     }
 
+    function formatarFormacaoUnidadesResumo(unidades) {
+      if (!Array.isArray(unidades) || unidades.length === 0) return "—";
+      return unidades.map(u => {
+        if (u.kind === "loco") {
+          const partes = [u.model || "Locomotiva"];
+          if (u.numero) partes.push(u.numero);
+          if (u.orientacao || u.direcao) partes.push(u.orientacao || u.direcao);
+          if (u.estado) partes.push(u.estado);
+          return partes.join(" ");
+        }
+        const qtd = Number(u.quantidade) || 1;
+        const vagLabel = qtd === 1 ? "1 Vagão" : `${qtd} Vagões`;
+        const partes = [vagLabel, u.model || ""];
+        if (u.carga) partes.push(u.carga);
+        return partes.filter(Boolean).join(" ");
+      }).join(" + ");
+    }
+
+    function extrairLocalFormacaoResumo(form) {
+      const unidades = Array.isArray(form?.unidades) ? form.unidades : [];
+      const locais = [];
+      unidades.forEach(u => {
+        const loc = (u.localEspecifico || "").trim();
+        if (loc && !locais.includes(loc)) locais.push(loc);
+      });
+      if (locais.length > 0) return locais.join(", ");
+      const obs = (form?.observacao || "").trim();
+      if (obs) return obs;
+      return "—";
+    }
+
+    function renderPainelResumoPatio() {
+      const container = document.getElementById("painelResumoPatioContainer");
+      if (!container) return;
+
+      const formacoes = Array.isArray(formacoesConfirmadasRoxa) ? formacoesConfirmadasRoxa : [];
+      const ocupacoesNormais = [];
+      const ocupacoesEstacionadas = [];
+
+      formacoes.forEach(form => {
+        const isEstacionada = Array.isArray(form.unidades) && form.unidades.some(u => Boolean(u.estacionado));
+        if (isEstacionada) {
+          ocupacoesEstacionadas.push(form);
+        } else {
+          ocupacoesNormais.push(form);
+        }
+      });
+
+      const manobras = Array.isArray(manobrasAtivas) ? manobrasAtivas : [];
+
+      const agora = Date.now();
+      const alertasLoco60h = [];
+      formacoes.forEach(form => {
+        const linhasTexto = (form.linhas || []).join(", ");
+        (form.unidades || []).forEach(u => {
+          if (u.kind === "loco" && u.estado === "Desligada" && typeof u.desligadaDesde === "number" && Number.isFinite(u.desligadaDesde)) {
+            const decorrido = agora - u.desligadaDesde;
+            if (decorrido >= LIMITE_LOCO_DESLIGADA_MS) {
+              const totalMin = Math.floor(decorrido / 60000);
+              const horas = Math.floor(totalMin / 60);
+              const mins = totalMin % 60;
+              const horasExatas = horas === 0 ? `${mins}min` : (mins === 0 ? `${horas}h` : `${horas}h ${String(mins).padStart(2, "0")}min`);
+              const localPartes = [];
+              if (linhasTexto) localPartes.push(linhasTexto);
+              if (u.localEspecifico && u.localEspecifico.trim()) localPartes.push(u.localEspecifico.trim());
+              alertasLoco60h.push({
+                locomotiva: `${u.model || ""} ${u.numero || ""}`.trim(),
+                horasExatas,
+                local: localPartes.join(" ") || "—"
+              });
+            }
+          }
+        });
+      });
+
+      const linhasHtml = [];
+
+      ocupacoesNormais.forEach(form => {
+        const linhasStr = (form.linhas || []).join(", ") || "—";
+        const localStr = extrairLocalFormacaoResumo(form);
+        const formacaoStr = formatarFormacaoUnidadesResumo(form.unidades);
+        linhasHtml.push(`
+          <div class="patio-resumo-line">
+            <span class="patio-resumo-dot patio-resumo-dot-roxo"></span>
+            <span class="patio-resumo-text"><span class="patio-resumo-lbl">Linha:</span> ${escapeHtml(linhasStr)} • <span class="patio-resumo-lbl">Local:</span> ${escapeHtml(localStr)} • <span class="patio-resumo-lbl">Formação:</span> ${escapeHtml(formacaoStr)}</span>
+          </div>
+        `);
+      });
+
+      ocupacoesEstacionadas.forEach(form => {
+        const linhasStr = (form.linhas || []).join(", ") || "—";
+        const localStr = extrairLocalFormacaoResumo(form);
+        const formacaoStr = formatarFormacaoUnidadesResumo(form.unidades);
+        linhasHtml.push(`
+          <div class="patio-resumo-line">
+            <span class="patio-resumo-dot patio-resumo-dot-roxo-escuro"></span>
+            <span class="patio-resumo-text"><span class="patio-resumo-lbl">Linha:</span> ${escapeHtml(linhasStr)} • <span class="patio-resumo-lbl">Local:</span> ${escapeHtml(localStr)} • <span class="patio-resumo-lbl">Formação:</span> ${escapeHtml(formacaoStr)}</span>
+          </div>
+        `);
+      });
+
+      manobras.forEach(item => {
+        const segsStr = (Array.isArray(item.segmentos) && item.segmentos.length > 0)
+          ? item.segmentos.join(", ")
+          : "—";
+        const amvsStr = (Array.isArray(item.amvs) && item.amvs.length > 0)
+          ? item.amvs.map(a => formatId(Number(a))).join(", ")
+          : "—";
+        const qualManobra = (item.observacao || "").trim() || "Não informada";
+        linhasHtml.push(`
+          <div class="patio-resumo-line">
+            <span class="patio-resumo-dot patio-resumo-dot-azul"></span>
+            <span class="patio-resumo-text"><span class="patio-resumo-lbl">Linhas:</span> ${escapeHtml(segsStr)} • <span class="patio-resumo-lbl">AMV's:</span> ${escapeHtml(amvsStr)} • <span class="patio-resumo-lbl">Qual é a Manobra:</span> ${escapeHtml(qualManobra)}</span>
+          </div>
+        `);
+      });
+
+      alertasLoco60h.forEach(a => {
+        linhasHtml.push(`
+          <div class="patio-resumo-line patio-resumo-line-alerta">
+            <span class="patio-resumo-dot patio-resumo-dot-alerta"></span>
+            <span class="patio-resumo-text"><span class="patio-resumo-lbl">Locomotiva:</span> ${escapeHtml(a.locomotiva)} • <span class="patio-resumo-lbl">Quantas Horas Desligada:</span> ${escapeHtml(a.horasExatas)} • <span class="patio-resumo-lbl">Local:</span> ${escapeHtml(a.local)}</span>
+          </div>
+        `);
+      });
+
+      container.innerHTML = linhasHtml.join("");
+    }
+
     function updateAll() {
       const ldlState = obterEstadoAlertasLDLAtivas();
       const restState = obterEstadoAlertasRestricoesAtivas();
@@ -6831,6 +7119,7 @@
       updateLdlLiveBanner(ldlState);
       updateRestricaoLiveBanner(restState);
       atualizarAlertaLocomotivasDesligadas60h();
+      renderPainelResumoPatio();
     }
 
     window.updateAll = updateAll;
@@ -6914,6 +7203,7 @@
     };
 
     function toggleAmv(id) {
+      if (!exigirLoginControlador()) return;
       const amv = getAmv(id);
       if (!amv) return;
       if (amv.fixedBlue) {
@@ -7052,8 +7342,9 @@
       setInterval(() => {
         evaluateDuskAndTheme();
         atualizarAlertaLocomotivasDesligadas60h();
+        renderPainelResumoPatio();
         renderOcupacaoLinha();
-      }, 60000);
+      }, 15000);
 
       updateAll();
       fitToScreen();
