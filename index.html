@@ -1047,6 +1047,10 @@
           </button>
           <div id="restSegmentosSelecionadosChips" class="flex flex-wrap gap-1.5 mt-2.5"></div>
           <div id="restAmvsSelecionadosChips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+          <label class="mt-2.5 flex items-center gap-2 text-xs font-bold text-orange-950 dark:text-orange-200 cursor-pointer select-none">
+            <input type="checkbox" id="restTravarChavesCheckbox" class="w-4 h-4 accent-orange-600 rounded">
+            <span>🔒 Travar Chaves Seletoras marcadas</span>
+          </label>
         </div>
 
         <div style="margin-top: 10px;">
@@ -3408,6 +3412,7 @@
       const pathsSet = new Set();
       const segsSet = new Set();
       const amvsSet = new Set();
+      const lockedAmvsSet = new Set();
 
       const processarItemRestricao = (rest) => {
         const segsRest = Array.isArray(rest.segmentos) && rest.segmentos.length > 0
@@ -3421,7 +3426,12 @@
         const amvsNumericos = amvsRest.map(Number).filter(n => !isNaN(n) && n > 0);
 
         segsNormalizados.forEach(s => segsSet.add(s));
-        amvsNumericos.forEach(a => amvsSet.add(a));
+        amvsNumericos.forEach(a => {
+          amvsSet.add(a);
+          if (rest.travarChaves) {
+            lockedAmvsSet.add(a);
+          }
+        });
 
         calcularPathsAlerta(segsNormalizados, amvsNumericos, []).forEach(d => pathsSet.add(d));
       };
@@ -3429,9 +3439,11 @@
       lista.forEach(processarItemRestricao);
 
       if (incluirRascunho && (restViasTempSelecionadas.length > 0 || restAmvsTempSelecionados.length > 0)) {
+        const chkTravar = document.getElementById("restTravarChavesCheckbox");
         processarItemRestricao({
           segmentos: restViasTempSelecionadas,
-          amvs: restAmvsTempSelecionados
+          amvs: restAmvsTempSelecionados,
+          travarChaves: Boolean(chkTravar && chkTravar.checked)
         });
       }
 
@@ -3439,7 +3451,8 @@
         ativas: lista,
         paths: [...pathsSet],
         segsSet,
-        amvsSet
+        amvsSet,
+        lockedAmvsSet
       };
     }
 
@@ -3786,6 +3799,7 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                 <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-900 dark:bg-orange-900/50 dark:text-orange-200 text-[11px] font-extrabold">${escapeHtml(item.severidade || "Restrição")}</span>
+                ${item.travarChaves && amvsLista.length > 0 ? `<span class="px-2 py-0.5 rounded bg-orange-600 text-white text-[10px] font-extrabold">🔒 Chaves Travadas</span>` : ""}
                 <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${vinculoStr}</span>
               </div>
               <div class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 break-words">${escapeHtml(item.descricao)}</div>
@@ -3809,6 +3823,8 @@
         restAmvsTempSelecionados = [];
         const descEl = document.getElementById("restDescricao");
         if (descEl) descEl.value = "";
+        const chkTravar = document.getElementById("restTravarChavesCheckbox");
+        if (chkTravar) chkTravar.checked = false;
         updateAll();
       }
       renderChipsSelecaoRestricao();
@@ -3823,6 +3839,8 @@
       const amvs = [...restAmvsTempSelecionados];
       const severidade = (document.getElementById("restSeveridade").value || "Velocidade Reduzida").trim();
       const descricao = (document.getElementById("restDescricao").value || "").trim();
+      const chkTravar = document.getElementById("restTravarChavesCheckbox");
+      const travarChaves = Boolean(chkTravar && chkTravar.checked);
       const msg = document.getElementById("mensagemRestricao");
 
       if (!descricao) {
@@ -3836,6 +3854,7 @@
         amv: amvs[0] || "",
         segmentos,
         amvs,
+        travarChaves,
         severidade,
         descricao,
         criadoEm: new Date().toLocaleString("pt-BR")
@@ -3850,6 +3869,7 @@
         amv: amvs.join(", "),
         segmentos,
         amvs,
+        travarChaves,
         severidade,
         descricao
       });
@@ -3858,6 +3878,7 @@
       restAmvsTempSelecionados = [];
       renderChipsSelecaoRestricao();
       document.getElementById("restDescricao").value = "";
+      if (chkTravar) chkTravar.checked = false;
       msg.innerHTML = "";
       fecharTodasJanelasControlador();
       updateAll();
@@ -6895,6 +6916,16 @@
         return;
       }
 
+      const restState = obterEstadoAlertasRestricoesAtivas(true);
+      if (restState.lockedAmvsSet.has(id)) {
+        selectedAmvId = id;
+        exibirMensagemSistema(
+          `AMV ${formatId(id)} está TRAVADA (cor laranja) pela Restrição Operacional. Remova a restrição na aba "Restrição" para liberar esta chave.`
+        );
+        updateAll();
+        return;
+      }
+
       const manobraState = obterEstadoManobrasAtivas(true);
       if (manobraState.lockedAmvsSet.has(id)) {
         selectedAmvId = id;
@@ -7342,13 +7373,14 @@
         window.sincronizarEstadoLayoutTiplam = async function() {
           if (!db || typeof window.exportarEstadoLayoutTiplam !== "function") return;
           try {
-            const payload = window.exportarEstadoLayoutTiplam();
+            const rawPayload = window.exportarEstadoLayoutTiplam();
+            const payload = JSON.parse(JSON.stringify(rawPayload));
             await setDoc(layoutEstadoRef, {
               ...payload,
               syncId: CLIENT_SYNC_ID
             });
           } catch (err) {
-            console.warn("Sincronização Firestore Layout Tiplam aguardando configuração:", err.message);
+            console.warn("Erro ao sincronizar Layout Tiplam no Firestore:", err.message);
           }
         };
 
