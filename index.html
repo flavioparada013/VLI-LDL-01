@@ -6899,6 +6899,12 @@
         renderOcupacaoLinha();
         if (typeof renderListaRestricoes === "function") renderListaRestricoes();
         if (typeof renderListaManobras === "function") renderListaManobras();
+        if (typeof renderizarHistoricoDetalhes === "function") {
+          const histEl = document.getElementById("secaoHistoricoDetalhes");
+          if (histEl && histEl.classList.contains("active")) {
+            renderizarHistoricoDetalhes();
+          }
+        }
         updateAll();
       } catch (err) {
         console.warn("Erro ao aplicar estado remoto do Layout Tiplam:", err);
@@ -7368,7 +7374,7 @@
         });
 
         const CLIENT_SYNC_ID = Math.random().toString(36).slice(2) + "_" + Date.now();
-        const layoutEstadoRef = doc(db, "layoutTiplam", "estadoAtual");
+        const layoutEstadoRef = doc(db, "configVLI", "layoutTiplamEstado");
 
         window.sincronizarEstadoLayoutTiplam = async function() {
           if (!db || typeof window.exportarEstadoLayoutTiplam !== "function") return;
@@ -7380,19 +7386,28 @@
               syncId: CLIENT_SYNC_ID
             });
           } catch (err) {
-            console.warn("Erro ao sincronizar Layout Tiplam no Firestore:", err.message);
+            console.error("Erro ao sincronizar Layout Tiplam no Firestore:", err);
           }
         };
 
+        let inicializouEstadoRemoto = false;
         onSnapshot(layoutEstadoRef, (docSnap) => {
-          if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
+          if (!docSnap.exists()) {
+            if (!inicializouEstadoRemoto) {
+              inicializouEstadoRemoto = true;
+              window.sincronizarEstadoLayoutTiplam();
+            }
+            return;
+          }
+          inicializouEstadoRemoto = true;
+          if (docSnap.metadata.hasPendingWrites) return;
           const dados = docSnap.data();
           if (dados && dados.syncId === CLIENT_SYNC_ID) return;
           if (typeof window.aplicarEstadoRemotoLayoutTiplam === "function") {
             window.aplicarEstadoRemotoLayoutTiplam(dados);
           }
         }, (err) => {
-          console.warn("Listener Firestore Layout Tiplam aguardando configuração:", err.message);
+          console.error("Erro no listener Firestore Layout Tiplam:", err);
         });
       } catch (e) {
         console.warn("Não foi possível iniciar os listeners Firestore:", e);
